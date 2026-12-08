@@ -102,38 +102,184 @@ impl Design {
         Circuit::new(freqs.to_vec(), paths)
     }
 
+    /// Parts list rows per part: `[path][part] → rows`, numbered R1…, L1…, C1… in path order.
+    fn numbered(&self) -> Vec<Vec<Vec<BomRow>>> {
+        let mut counters = [0usize; 3]; // R, L, C
+        self.paths
+            .iter()
+            .map(|p| {
+                p.parts
+                    .iter()
+                    .map(|part| {
+                        components(&part.element)
+                            .into_iter()
+                            .map(|(kind, value, note)| {
+                                let idx = match kind {
+                                    Kind::R => 0,
+                                    Kind::L => 1,
+                                    Kind::C => 2,
+                                };
+                                counters[idx] += 1;
+                                let mut note = note.to_string();
+                                if kind == Kind::L {
+                                    if let Some(dcr) = coil_dcr(&part.element) {
+                                        note =
+                                            join(&note, &format!("DCR {}", format_value(dcr, "Ω")));
+                                    }
+                                    if let Some(w) = part.wire_mm {
+                                        note = join(&note, &format!("{w} mm wire"));
+                                    }
+                                }
+                                BomRow {
+                                    path: p.name.clone(),
+                                    designator: format!("{}{}", kind.letter(), counters[idx]),
+                                    value: kind.format(value),
+                                    note,
+                                }
+                            })
+                            .collect()
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
     /// Parts list rows, numbered R1…, L1…, C1… in path order.
     pub fn bom(&self) -> Vec<BomRow> {
-        let mut counters = [0usize; 3]; // R, L, C
-        let mut rows = Vec::new();
-        for p in &self.paths {
-            for part in &p.parts {
-                for (kind, value, note) in components(&part.element) {
-                    let idx = match kind {
-                        Kind::R => 0,
-                        Kind::L => 1,
-                        Kind::C => 2,
-                    };
-                    counters[idx] += 1;
-                    let mut note = note.to_string();
-                    if kind == Kind::L {
-                        if let Some(dcr) = coil_dcr(&part.element) {
-                            note = join(&note, &format!("DCR {}", format_value(dcr, "Ω")));
+        self.numbered().into_iter().flatten().flatten().collect()
+    }
+
+    /// Printable schematic as SVG: one ladder per path, series parts on the top wire, shunt
+    /// parts down to the return wire, the driver at the end. Designators match `bom()`.
+    pub fn schematic_svg(&self) -> String {
+        const SLOT_W: f64 = 110.0;
+        const ROW_H: f64 = 170.0;
+        let numbered = self.numbered();
+        // Slots per path: (series?, label lines).
+        let rows: Vec<Vec<(bool, Vec<String>)>> = self
+            .paths
+            .iter()
+            .zip(&numbered)
+            .map(|(p, parts)| {
+                p.parts
+                    .iter()
+                    .zip(parts)
+                    .flat_map(|(part, r)| {
+                        // Coils also show their DCR: it matters when buying the part.
+                        let label = |rs: &[BomRow]| -> Vec<String> {
+                            rs.iter()
+                                .flat_map(|x| {
+                                    let mut v = vec![format!("{} {}", x.designator, x.value)];
+                                    if let Some(dcr) =
+                                        x.note.split(", ").find(|n| n.starts_with("DCR "))
+                                    {
+                                        v.push(format!("({dcr})"));
+                                    }
+                                    v
+                                })
+                                .collect()
+                        };
+                        match part.element {
+                            Element::LPad { .. } => {
+                                vec![(true, label(&r[..1])), (false, label(&r[1..]))]
+                            }
+                            Element::SeriesR { .. }
+                            | Element::SeriesL { .. }
+                            | Element::SeriesC { .. }
+                            | Element::SeriesNotch { .. } => vec![(true, label(r))],
+                            _ => vec![(false, label(r))],
                         }
-                        if let Some(w) = part.wire_mm {
-                            note = join(&note, &format!("{w} mm wire"));
-                        }
+                    })
+                    .collect()
+            })
+            .collect();
+        let max_slots = rows.iter().map(Vec::len).max().unwrap_or(0) as f64;
+        let width = 60.0 + (max_slots + 1.0) * SLOT_W + SLOT_W / 2.0 + 20.0;
+        let height = 20.0 + ROW_H * self.paths.len() as f64;
+        let mut svg = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" \
+             viewBox=\"0 0 {width} {height}\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\">\n\
+             <rect width=\"100%\" height=\"100%\" fill=\"white\"/>\n\
+             <text x=\"20\" y=\"24\" font-size=\"16\" font-weight=\"bold\">{}</text>\n",
+            xml_escape(&self.name)
+        );
+        for (pi, (p, slots)) in self.paths.iter().zip(&rows).enumerate() {
+            let top = 60.0 + ROW_H * pi as f64;
+            let bottom = top + 100.0;
+            let x0 = 60.0;
+            let x_end = x0 + (slots.len() as f64 + 1.0) * SLOT_W;
+            let _ = writeln!(
+                svg,
+                "<text x=\"10\" y=\"{}\">IN</text>\
+                 <line x1=\"{x0}\" y1=\"{top}\" x2=\"{x_end}\" y2=\"{top}\" stroke=\"black\"/>\
+                 <line x1=\"{x0}\" y1=\"{bottom}\" x2=\"{x_end}\" y2=\"{bottom}\" stroke=\"black\"/>\
+                 <circle cx=\"{x0}\" cy=\"{top}\" r=\"3\"/><circle cx=\"{x0}\" cy=\"{bottom}\" r=\"3\"/>",
+                top + 4.0
+            );
+            for (k, (series, labels)) in slots.iter().enumerate() {
+                let cx = x0 + (k as f64 + 0.5) * SLOT_W;
+                let lines = labels.len() as f64;
+                if *series {
+                    // Box on the top wire, white fill hides the wire behind it.
+                    let (w, h) = (SLOT_W - 20.0, 14.0 * lines + 10.0);
+                    let _ = writeln!(
+                        svg,
+                        "<rect x=\"{}\" y=\"{}\" width=\"{w}\" height=\"{h}\" fill=\"white\" stroke=\"black\"/>",
+                        cx - w / 2.0,
+                        top - h / 2.0
+                    );
+                    for (j, l) in labels.iter().enumerate() {
+                        let y = top - h / 2.0 + 17.0 + 14.0 * j as f64;
+                        let _ = writeln!(
+                            svg,
+                            "<text x=\"{cx}\" y=\"{y}\" text-anchor=\"middle\">{}</text>",
+                            xml_escape(l)
+                        );
                     }
-                    rows.push(BomRow {
-                        path: p.name.clone(),
-                        designator: format!("{}{}", kind.letter(), counters[idx]),
-                        value: kind.format(value),
-                        note,
-                    });
+                } else {
+                    let (w, h) = (SLOT_W - 20.0, (14.0 * lines + 10.0).max(30.0));
+                    let mid = (top + bottom) / 2.0;
+                    let _ = writeln!(
+                        svg,
+                        "<line x1=\"{cx}\" y1=\"{top}\" x2=\"{cx}\" y2=\"{bottom}\" stroke=\"black\"/>\
+                         <circle cx=\"{cx}\" cy=\"{top}\" r=\"3\"/>\
+                         <rect x=\"{}\" y=\"{}\" width=\"{w}\" height=\"{h}\" fill=\"white\" stroke=\"black\"/>",
+                        cx - w / 2.0,
+                        mid - h / 2.0
+                    );
+                    for (j, l) in labels.iter().enumerate() {
+                        let y = mid - h / 2.0 + 17.0 + 14.0 * j as f64;
+                        let _ = writeln!(
+                            svg,
+                            "<text x=\"{cx}\" y=\"{y}\" text-anchor=\"middle\">{}</text>",
+                            xml_escape(l)
+                        );
+                    }
                 }
             }
+            // Driver at the end, on the vertical line that closes the loop.
+            let (w, h) = (SLOT_W - 20.0, 56.0);
+            let mid = (top + bottom) / 2.0;
+            let name_y = mid + if p.inverted { -2.0 } else { 4.0 };
+            let _ = writeln!(
+                svg,
+                "<line x1=\"{x_end}\" y1=\"{top}\" x2=\"{x_end}\" y2=\"{bottom}\" stroke=\"black\"/>\
+                 <rect x=\"{}\" y=\"{}\" width=\"{w}\" height=\"{h}\" fill=\"#eee\" stroke=\"black\"/>\
+                 <text x=\"{x_end}\" y=\"{name_y}\" text-anchor=\"middle\" font-weight=\"bold\">{}</text>",
+                x_end - w / 2.0,
+                mid - h / 2.0,
+                xml_escape(&p.name)
+            );
+            if p.inverted {
+                let _ = writeln!(
+                    svg,
+                    "<text x=\"{x_end}\" y=\"{}\" text-anchor=\"middle\">(inverted)</text>",
+                    mid + 14.0
+                );
+            }
         }
-        rows
+        svg.push_str("</svg>\n");
+        svg
     }
 
     /// Parts list as CSV (`path,designator,value,note`).
@@ -217,6 +363,13 @@ fn format_value(v: f64, unit: &str) -> String {
         s
     };
     format!("{s} {unit}")
+}
+
+fn xml_escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 fn join(a: &str, b: &str) -> String {
@@ -394,6 +547,30 @@ mod tests {
         let csv = sample().bom_csv();
         assert!(csv.starts_with("path,designator,value,note\n"));
         assert!(csv.contains("woofer,L1,2.7 mH,\"series, DCR 0.6 Ω, 1 mm wire\"\n"));
+    }
+
+    #[test]
+    fn schematic_svg_has_every_part_and_driver() {
+        let svg = sample().schematic_svg();
+        assert!(svg.starts_with("<svg") && svg.ends_with("</svg>\n"));
+        for label in [
+            "L1 2.7 mH",
+            "R1 6.8 Ω",
+            "C1 15 µF",
+            "C2 4.7 µF",
+            "R2 3.3 Ω",
+            "R3 0.82 Ω",
+        ] {
+            assert!(svg.contains(label), "missing {label}");
+        }
+        assert!(svg.contains(">tweeter<") && svg.contains("(inverted)"));
+        assert!(svg.contains("(DCR 0.6 Ω)"));
+        // Rectangles: background + 5 part slots (L1, Zobel, C2, L-pad Rs, L-pad Rp) + 2 drivers.
+        assert_eq!(svg.matches("<rect").count(), 1 + 5 + 2);
+        // Escaping.
+        let mut d = sample();
+        d.name = "A&B <test>".into();
+        assert!(d.schematic_svg().contains("A&amp;B &lt;test&gt;"));
     }
 
     #[test]

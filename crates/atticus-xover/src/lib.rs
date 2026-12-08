@@ -22,6 +22,7 @@ pub use element::Element;
 pub use error::XoverError;
 pub use optimize::{
     Field, OptimizeResult, OptimizeSettings, Param, Progress, Score, evaluate, optimize,
+    snap_and_reoptimise,
 };
 pub use parts::{COIL_WIRE_MM, ESeries, SnapRules, air_coil_dcr_ohm};
 pub use target::{PathTarget, Slope, Target};

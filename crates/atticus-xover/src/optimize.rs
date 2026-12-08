@@ -375,6 +375,62 @@ pub fn optimize(
     })
 }
 
+/// Snap parts to purchasable values one element at a time (in path order), re-optimising the
+/// still-unsnapped parameters after each snap so they absorb the snapping error.
+/// `snap` maps an element to its purchasable version (e.g. `CatalogRules::snap_element`).
+/// Elements without parameters (locked parts) are left exactly as they are. On cancel, the
+/// remaining elements are still snapped, just not re-optimised.
+pub fn snap_and_reoptimise(
+    circuit: &Circuit,
+    params: &[Param],
+    snap: &dyn Fn(&Element) -> Element,
+    target: &Target,
+    settings: &OptimizeSettings,
+    cancel: &AtomicBool,
+    progress: &mut dyn FnMut(Progress),
+) -> Result<OptimizeResult, XoverError> {
+    validate(circuit, params)?;
+    let mut order: Vec<(usize, usize)> = Vec::new();
+    for p in params {
+        if !order.contains(&(p.path, p.element)) {
+            order.push((p.path, p.element));
+        }
+    }
+    let round = OptimizeSettings {
+        max_evals: (settings.max_evals / 4).max(2_000),
+        ..settings.clone()
+    };
+    let mut c = circuit.clone();
+    let mut evals = 0;
+    let mut cancelled = false;
+    for k in 0..order.len() {
+        let (pi, ei) = order[k];
+        c.paths[pi].elements[ei] = snap(&c.paths[pi].elements[ei]);
+        if cancelled {
+            continue;
+        }
+        let rest: Vec<Param> = params
+            .iter()
+            .filter(|q| order[k + 1..].contains(&(q.path, q.element)))
+            .copied()
+            .collect();
+        if rest.is_empty() {
+            continue;
+        }
+        let r = optimize(&c, &rest, target, &round, cancel, progress)?;
+        evals += r.evals;
+        cancelled |= r.cancelled;
+        c = r.circuit;
+    }
+    let score = evaluate(&c, target, settings)?;
+    Ok(OptimizeResult {
+        circuit: c,
+        score,
+        evals,
+        cancelled,
+    })
+}
+
 /// Nelder–Mead (α = 1, γ = 2, ρ = ½, σ = ½), restarted around the best point with a smaller
 /// simplex while that still helps. `f` returns `None` to stop (cancel).
 fn nelder_mead_with_restarts(
