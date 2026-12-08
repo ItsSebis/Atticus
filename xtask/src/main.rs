@@ -77,6 +77,12 @@ fn synthetic() -> Result<Vec<(&'static str, String)>, atticus_io::Error> {
             zma_from(|f| driver_impedance(f, 6.0, 2.2e-3, 30.0, 3.59, 0.36))?.to_text(),
         ),
         (
+            // Flat 90 dB, 0° driver response for the VituixCAD comparison
+            // (docs/vituixcad-golden.md).
+            "flat-90db.frd",
+            frd_from(|_| Complex64::new(10f64.powf(90.0 / 20.0), 0.0))?.to_text(),
+        ),
+        (
             "bw2-highpass-1k.frd",
             frd_from(|f| bw2(f, 1000.0, true))?.to_text(),
         ),
