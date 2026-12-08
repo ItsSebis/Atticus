@@ -87,6 +87,58 @@ impl FreqResponse {
         Self { freqs, values }
     }
 
+    /// Like `interpolate`, but `freqs` may lie outside the data. Outside, the dB slope of the
+    /// outermost third of an octave continues if it is a roll-off (never rising away from the
+    /// data, so flat data stays flat) and the phase is held. Display and merge grade: keep
+    /// fitting or optimising bands inside the measured range.
+    pub fn interpolate_extended(&self, freqs: &[f64]) -> Result<FreqResponse, DspError> {
+        let n = self.freqs.len();
+        if n < 2 || self.values.len() != n {
+            return invalid("need at least two points with matching lengths");
+        }
+        let f = &self.freqs;
+        let db = self.magnitude_db();
+        let ph = unwrap_phase(&self.values.iter().map(|v| v.arg()).collect::<Vec<_>>());
+        let third = 2f64.powf(1.0 / 3.0);
+        let lo_end = f.partition_point(|&x| x < f[0] * third).clamp(1, n - 1);
+        let hi_start = f
+            .partition_point(|&x| x <= f[n - 1] / third)
+            .clamp(1, n - 1)
+            - 1;
+        let slope = |a: usize, b: usize| {
+            let oct = (f[b] / f[a]).log2();
+            if oct > 0.0 {
+                (db[b] - db[a]) / oct
+            } else {
+                0.0
+            }
+        };
+        let lo_slope = slope(0, lo_end).max(0.0);
+        let hi_slope = slope(hi_start, n - 1).min(0.0);
+        let values = freqs
+            .iter()
+            .map(|&x| {
+                let (d, p) = if x < f[0] {
+                    (db[0] + lo_slope * (x / f[0]).log2(), ph[0])
+                } else if x > f[n - 1] {
+                    (db[n - 1] + hi_slope * (x / f[n - 1]).log2(), ph[n - 1])
+                } else {
+                    let i = f.partition_point(|&v| v <= x).clamp(1, n - 1) - 1;
+                    let t = (x / f[i]).ln() / (f[i + 1] / f[i]).ln();
+                    (
+                        db[i] + t * (db[i + 1] - db[i]),
+                        ph[i] + t * (ph[i + 1] - ph[i]),
+                    )
+                };
+                Complex64::from_polar(10f64.powf(d / 20.0), p)
+            })
+            .collect();
+        Ok(FreqResponse {
+            freqs: freqs.to_vec(),
+            values,
+        })
+    }
+
     /// Interpolate onto `freqs`: magnitude in dB and unwrapped phase, both linear in log f.
     /// Every target frequency must lie within this response's range.
     pub fn interpolate(&self, freqs: &[f64]) -> Result<FreqResponse, DspError> {

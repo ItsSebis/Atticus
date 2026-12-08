@@ -121,62 +121,13 @@ mod tests {
     }
 }
 
-/// Fit window at each end of the data for extrapolation: one third of an octave.
-const EDGE_OCTAVES: f64 = 1.0 / 3.0;
-
-/// Values at `freqs` from data that may not cover them. Inside the data range: dB and
-/// unwrapped phase linear in log f. Outside: the dB slope of the outermost third of an
-/// octave continues (never rising away from the data, so roll-offs keep rolling off and
-/// flat data stays flat), and the phase is held. Display-grade: keep optimiser bands inside
-/// the measured range.
+/// Values at `freqs` from dB/degree data that may not cover them
+/// (see `FreqResponse::interpolate_extended`).
 fn extend(data_f: &[f64], data_db: &[f64], data_deg: &[f64], freqs: &[f64]) -> Vec<Complex64> {
-    let n = data_f.len();
-    let phase =
-        atticus_dsp::unwrap_phase(&data_deg.iter().map(|d| d.to_radians()).collect::<Vec<_>>());
-    let slope_per_oct = |i0: usize, i1: usize| -> f64 {
-        let oct = (data_f[i1] / data_f[i0]).log2();
-        if oct <= 0.0 {
-            0.0
-        } else {
-            (data_db[i1] - data_db[i0]) / oct
-        }
-    };
-    let lo_end = data_f
-        .partition_point(|&f| f < data_f[0] * 2f64.powf(EDGE_OCTAVES))
-        .clamp(1, n - 1);
-    let hi_start = data_f
-        .partition_point(|&f| f <= data_f[n - 1] / 2f64.powf(EDGE_OCTAVES))
-        .clamp(1, n - 1)
-        - 1;
-    // Below the data: a slope > 0 (rising with f) means the level falls going down; keep it.
-    let lo_slope = slope_per_oct(0, lo_end).max(0.0);
-    // Above the data: only a falling slope continues.
-    let hi_slope = slope_per_oct(hi_start, n - 1).min(0.0);
-    freqs
-        .iter()
-        .map(|&f| {
-            let (db, ph) = if f < data_f[0] {
-                (data_db[0] + lo_slope * (f / data_f[0]).log2(), phase[0])
-            } else if f > data_f[n - 1] {
-                (
-                    data_db[n - 1] + hi_slope * (f / data_f[n - 1]).log2(),
-                    phase[n - 1],
-                )
-            } else {
-                let i = data_f.partition_point(|&x| x <= f).clamp(1, n - 1) - 1;
-                let t = if data_f[i + 1] > data_f[i] {
-                    (f / data_f[i]).ln() / (data_f[i + 1] / data_f[i]).ln()
-                } else {
-                    0.0
-                };
-                (
-                    data_db[i] + t * (data_db[i + 1] - data_db[i]),
-                    phase[i] + t * (phase[i + 1] - phase[i]),
-                )
-            };
-            Complex64::from_polar(10f64.powf(db / 20.0), ph)
-        })
-        .collect()
+    FreqResponse::from_db_deg(data_f.to_vec(), data_db, data_deg)
+        .interpolate_extended(freqs)
+        .map(|r| r.values)
+        .unwrap_or_else(|_| vec![Complex64::new(0.0, 0.0); freqs.len()])
 }
 
 impl DriverModel {
