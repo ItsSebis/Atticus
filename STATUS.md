@@ -1,9 +1,18 @@
 # STATUS
 
-**Phase:** Phase 8 in progress: simulator side done, UI next (branch `phase-8`, stacked on
-`phase-7` → `phase-2` → `phase-1` → `phase-0`). Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. 
+**Phase:** Phase 8 in progress: crossover screen working (branch `phase-8-ui`, stacked on
+`phase-8` → `phase-7` → `phase-2` → `phase-1` → `phase-0`). Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. 
 
 ## Last done (2026-12-08)
+- Crossover screen (UI.md §5 ④): target panel, textbook start values, Optimise in a background
+  thread with progress and Stop, snapping to soundimports.eu series with a dashed before
+  overlay, parts-list export, SPL/phase/group-delay plot (1/6 oct display smoothing) over the
+  impedance plot with the min-|Z| line, three part columns (type or scroll ±2 %, lock, reorder,
+  remove, add), FRD/ZMA loading per driver, ⌘Z/⌘⇧Z. `--step N` opens a step directly.
+- Optimiser now works in two stages: each path alone, then all together. Driver data is
+  extended beyond its measured range (`from_measurements_extended`). End-to-end test with the
+  real Dayton tweeter: optimised 3-way within 1.8 dB of an LR4 target, 4.1 dB after
+  snapping to real parts.
 - Phase 8, simulator side: targets (BW1–4, LR2/LR4, level and tilt), Nelder–Mead optimiser on
   log values with restarts, cancel and progress, locked parameters and bounds, a min-|Z|
   penalty, and coil DCR tied to L via wire diameter. G8 test: a perturbed LR4 2-way converges
@@ -54,8 +63,8 @@
 - Tweeter sweep-start limit raised from 1.5 kHz to 2 kHz (ND25FA-4 Fs = 1,350 Hz). Changed in CLAUDE.md and PLAN.md.
 
 ## Next
-- Phase 8 UI: three-column crossover editor (UI.md §5 ④), live plots, Optimise and Snap with
-  a before/after overlay, BOM and schematic export. Then the hardware-free maths of Phase 4
+- Phase 8 rest: re-optimise free parts after a snap (wins back most of the snapping loss),
+  save/load `designs/*.json` in a project folder, schematic export (SVG). Then G8 is done. Then the hardware-free maths of Phase 4
   (T/S fitting on synthetic impedance) and Phase 6 (baffle step, near-field merge).
 
 ## Open questions for the human
