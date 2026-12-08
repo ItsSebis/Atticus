@@ -7,6 +7,11 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+atticus-dsp.workspace = true
+atticus-io.workspace = true
+atticus-xover.workspace = true
+egui_plot.workspace = true
+rfd.workspace = true
 eframe.workspace = true
 
 [lints]

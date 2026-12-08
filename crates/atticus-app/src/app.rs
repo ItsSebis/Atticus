@@ -3,6 +3,7 @@
 
 use eframe::egui;
 
+use crate::crossover_ui::CrossoverUi;
 use crate::workflow::Step;
 
 /// Default output level (CLAUDE.md safety rule: never raise the default).
@@ -11,9 +12,17 @@ const DEFAULT_OUTPUT_LEVEL_DBFS: f64 = -30.0;
 #[derive(Default)]
 pub struct AtticusApp {
     step: Step,
+    crossover: CrossoverUi,
 }
 
 impl AtticusApp {
+    pub fn starting_at(step: Step) -> Self {
+        Self {
+            step,
+            ..Self::default()
+        }
+    }
+
     /// ⌘1–⌘5 jump to a workflow step (UI.md §6).
     fn handle_shortcuts(&mut self, ctx: &egui::Context) {
         const KEYS: [egui::Key; 5] = [
@@ -70,13 +79,21 @@ impl eframe::App for AtticusApp {
                 ui.heading(format!("{} {}", self.step.number(), self.step.title()));
                 ui.label(self.step.summary());
                 ui.add_space(8.0);
-                ui.weak("Not implemented yet.");
+                if self.step == Step::Crossover {
+                    egui::ScrollArea::vertical().show(ui, |ui| self.crossover.step_panel(ui));
+                } else {
+                    ui.weak("Not implemented yet.");
+                }
             });
 
-        egui::CentralPanel::default().show(ui, |ui| {
-            ui.centered_and_justified(|ui| {
-                ui.weak("Plot area");
+        if self.step == Step::Crossover {
+            egui::CentralPanel::default().show(ui, |ui| self.crossover.main_area(ui));
+        } else {
+            egui::CentralPanel::default().show(ui, |ui| {
+                ui.centered_and_justified(|ui| {
+                    ui.weak("Plot area");
+                });
             });
-        });
+        }
     }
 }
