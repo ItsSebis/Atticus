@@ -1,2 +1,4 @@
 .DS_Store
 /target
+# Vendor archives: the extracted files are committed instead.
+testdata/vendor/**/*.zip
