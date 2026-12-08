@@ -58,21 +58,37 @@ fn frd_rejects_text_after_data_started() {
 }
 
 #[test]
-fn frd_rejects_decimal_comma_with_a_clear_error() {
-    let err = Frd::parse("1000,5 85,2 -12,0\n").unwrap_err();
+fn frd_accepts_decimal_commas_from_european_locales() {
+    // Separated by whitespace or semicolons, a comma inside a number is the decimal mark.
+    let expected = Frd::new(
+        vec![1000.5, 2000.0],
+        vec![85.2, 86.0],
+        Some(vec![-12.0, -40.25]),
+    )
+    .unwrap();
+    assert_eq!(
+        Frd::parse("1000,5 85,2 -12,0\n2000 86 -40,25\n").unwrap(),
+        expected
+    );
+    assert_eq!(
+        Frd::parse("1000,5;85,2;-12,0\n2000;86;-40,25\n").unwrap(),
+        expected
+    );
+    assert_eq!(
+        Frd::parse("1000,5\t85,2\t-12,0\n2000\t86\t-40,25\n").unwrap(),
+        expected
+    );
+}
+
+#[test]
+fn frd_rejects_thousands_separators() {
+    // (On the first line it would be skipped as a text header, so put it after data.)
+    let err = Frd::parse("999 85\n1.000,5 85,2\n").unwrap_err();
     assert!(matches!(
         err,
         Error::Parse {
-            line: 1,
-            kind: ParseErrorKind::DecimalComma
-        }
-    ));
-    let err = Frd::parse("1000,5;85,2;-12,0\n").unwrap_err();
-    assert!(matches!(
-        err,
-        Error::Parse {
-            line: 1,
-            kind: ParseErrorKind::DecimalComma
+            line: 2,
+            kind: ParseErrorKind::NotANumber { .. }
         }
     ));
 }

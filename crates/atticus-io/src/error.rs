@@ -43,8 +43,4 @@ pub enum ParseErrorKind {
     NonFinite,
     #[error("negative magnitude")]
     NegativeMagnitude,
-    #[error(
-        "looks like a decimal comma (e.g. '85,2'); export with a decimal point or change the locale"
-    )]
-    DecimalComma,
 }

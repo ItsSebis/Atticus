@@ -24,28 +24,30 @@ fn is_comment(line: &str) -> bool {
 }
 
 /// Split one data line into tokens. Accepts whitespace, `;` or `,` separators.
-fn tokenize(line: &str) -> Result<Vec<&str>, ParseErrorKind> {
+///
+/// Commas are separators in plain CSV (`100,80,1`, `100, 80, 1`). When the columns are
+/// separated by whitespace or `;`, a comma inside a number is a decimal comma, as in
+/// European-locale exports (`1000,5;85,2`).
+fn tokenize(line: &str) -> Vec<String> {
     let coarse: Vec<&str> = line
         .split(|c: char| c.is_whitespace() || c == ';')
         .filter(|t| !t.is_empty())
         .collect();
     if coarse.len() == 1 && !line.contains(';') {
         // Pure CSV without spaces: "100,80,1".
-        return Ok(coarse[0].split(',').filter(|t| !t.is_empty()).collect());
+        return coarse[0]
+            .split(',')
+            .filter(|t| !t.is_empty())
+            .map(str::to_string)
+            .collect();
     }
-    let mut out = Vec::with_capacity(coarse.len());
-    for tok in coarse {
-        // "100, 80, 1": the comma is a trailing separator.
-        let trimmed = tok.trim_end_matches(',');
-        if trimmed.is_empty() {
-            continue;
-        }
-        if trimmed.contains(',') {
-            return Err(ParseErrorKind::DecimalComma);
-        }
-        out.push(trimmed);
-    }
-    Ok(out)
+    coarse
+        .iter()
+        // "100, 80, 1": a trailing comma is a separator.
+        .map(|tok| tok.trim_end_matches(','))
+        .filter(|t| !t.is_empty())
+        .map(|t| t.replace(',', "."))
+        .collect()
 }
 
 fn number(token: &str) -> Result<f64, ParseErrorKind> {
@@ -78,9 +80,9 @@ pub(crate) fn parse(text: &str, opts: &Options) -> Result<Table, Error> {
         if line.is_empty() || is_comment(line) {
             continue;
         }
-        let tokens = tokenize(line).map_err(err)?;
+        let tokens = tokenize(line);
         let first = match tokens.first() {
-            Some(t) => *t,
+            Some(t) => t.as_str(),
             None => continue,
         };
         if columns.is_none() && first.parse::<f64>().is_err() {
