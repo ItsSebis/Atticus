@@ -137,6 +137,15 @@ impl eframe::App for AtticusApp {
             });
         });
 
+        // The tweeter's measured impedance (step 1) feeds the protection-cap correction (step 2).
+        self.drivers.state.tweeter_impedance =
+            self.impedance.state.drivers[2].as_ref().and_then(|d| {
+                d.complex().map(|z| atticus_dsp::FreqResponse {
+                    freqs: d.zma.freq_hz().to_vec(),
+                    values: z,
+                })
+            });
+
         // Explanation side panel (UI.md §7): opened by a "?" anywhere, never a pop-up.
         let ctx = ui.ctx().clone();
         if let Some(k) = self.pending_explain.take() {

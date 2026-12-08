@@ -194,7 +194,7 @@ impl DriversUi {
         else {
             return;
         };
-        self.message = Some(match c.to_frd(&self.state.gate).map(|f| f.write(&path)) {
+        self.message = Some(match self.state.frd(c).map(|f| f.write(&path)) {
             Ok(Ok(())) => format!("Saved {}", path.display()),
             Ok(Err(e)) => format!("Could not save: {e}"),
             Err(e) => format!("Could not convert: {e}"),
@@ -264,6 +264,15 @@ impl DriversUi {
                     .small(),
             );
             crate::explain::help(ui, "timing");
+        });
+
+        ui.horizontal(|ui| {
+            let mut on = self.state.protection_cap_uf.is_some();
+            ui.checkbox(&mut on, "Tweeter protection cap")
+                .on_hover_text("Value of the series capacitor in front of the tweeter while measuring. Its effect is removed from the tweeter's response (with the tweeter's impedance from step 1 if loaded, else Re = 3.2 Ω).");
+            let mut uf = self.state.protection_cap_uf.unwrap_or(100.0);
+            ui.add_enabled(on, egui::DragValue::new(&mut uf).range(1.0..=1000.0).speed(0.5).suffix(" µF"));
+            self.state.protection_cap_uf = on.then_some(uf);
         });
 
         ui.add_space(8.0);
@@ -422,7 +431,7 @@ impl DriversUi {
             Some((role, cab, 0)) => self.shown = Some((role, cab)),
             Some((role, cab, 1)) => {
                 if let Some(c) = self.state.capture(role, cab) {
-                    match c.to_frd(&self.state.gate) {
+                    match self.state.frd(c) {
                         Ok(frd) => {
                             let label = format!(
                                 "measured {} ({})",
@@ -520,7 +529,7 @@ impl DriversUi {
                 }
             });
         ui.add_space(4.0);
-        match c.gated_response(&gate) {
+        match self.state.response(&c) {
             Ok(r) => {
                 let r = smooth(&r, 6, SmoothingMode::Power).unwrap_or(r);
                 // Fixed 50 dB window (UI.md §6): top 10 dB above the median level.

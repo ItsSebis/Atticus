@@ -100,7 +100,15 @@ pub struct DriversState {
     pub tweeter_override: bool,
     /// Range the user wants for each role (index = position in `ROLES`).
     pub ranges_hz: [(f64, f64); 3],
+    /// Series protection capacitor in front of the tweeter while measuring, µF. Its effect is
+    /// removed from the tweeter's response (docs/measuring.md §1). `None` = not entered.
+    pub protection_cap_uf: Option<f64>,
+    /// The tweeter's measured impedance (from the Impedance step), for the capacitor correction.
+    pub tweeter_impedance: Option<FreqResponse>,
 }
+
+/// Tweeter Re from its datasheet (SPEAKER.md §4), used when no impedance was measured.
+const TWEETER_RE_FALLBACK_OHM: f64 = 3.2;
 
 impl Default for DriversState {
     fn default() -> Self {
@@ -112,6 +120,8 @@ impl Default for DriversState {
             sweep_s: 5.0,
             tweeter_override: false,
             ranges_hz: ROLES.map(default_range_hz),
+            protection_cap_uf: None,
+            tweeter_impedance: None,
         }
     }
 }
@@ -155,6 +165,28 @@ impl DriversState {
             plan.measurement_channel = plan.reference_channel;
         }
         Ok(plan)
+    }
+
+    /// The response used everywhere downstream: gated, and for the tweeter with the protection
+    /// capacitor's effect taken out (if its value was entered).
+    pub fn response(&self, c: &DriverCapture) -> Result<FreqResponse, MeasureError> {
+        let r = c.gated_response(&self.gate)?;
+        match (c.role, self.protection_cap_uf) {
+            (DriverRole::Tweeter, Some(uf)) if uf > 0.0 => atticus_measure::remove_series_cap(
+                &r,
+                uf * 1e-6,
+                self.tweeter_impedance.as_ref(),
+                TWEETER_RE_FALLBACK_OHM,
+            ),
+            _ => Ok(r),
+        }
+    }
+
+    /// `response` as an FRD.
+    pub fn frd(&self, c: &DriverCapture) -> Result<Frd, MeasureError> {
+        let r = self.response(c)?;
+        Frd::new(r.freqs.clone(), r.magnitude_db(), Some(r.phase_deg()))
+            .map_err(|e| MeasureError::Invalid(e.to_string()))
     }
 
     /// Store a finished capture, replacing an earlier one of the same driver and cabinet.
@@ -278,6 +310,46 @@ mod tests {
         );
         let frd = c.to_frd(&gate).unwrap();
         assert!(frd.phase_deg().is_some());
+    }
+
+    #[test]
+    fn protection_cap_is_removed_from_the_tweeter_only() {
+        let mut s = DriversState {
+            sweep_s: 1.0,
+            ..DriversState::default()
+        };
+        for role in [DriverRole::Woofer, DriverRole::Tweeter] {
+            let t = simulated(&s, role);
+            s.store(role, t);
+        }
+        let tw = s
+            .capture(DriverRole::Tweeter, CabinetSide::Left)
+            .unwrap()
+            .clone();
+        let wf = s
+            .capture(DriverRole::Woofer, CabinetSide::Left)
+            .unwrap()
+            .clone();
+        let raw_tw = s.response(&tw).unwrap();
+        let raw_wf = s.response(&wf).unwrap();
+        s.protection_cap_uf = Some(100.0);
+        let fixed_tw = s.response(&tw).unwrap();
+        // Tweeter: divided by the cap's transfer (3.2 Ω fallback) at every frequency.
+        for ((f, a), b) in raw_tw
+            .freqs
+            .iter()
+            .zip(&raw_tw.values)
+            .zip(&fixed_tw.values)
+        {
+            let h = atticus_measure::series_cap_transfer(
+                *f,
+                100e-6,
+                atticus_dsp::Complex64::new(3.2, 0.0),
+            );
+            assert!((b - a / h).norm() < 1e-9 * a.norm().max(1e-12));
+        }
+        // Woofer untouched.
+        assert_eq!(s.response(&wf).unwrap(), raw_wf);
     }
 
     #[test]

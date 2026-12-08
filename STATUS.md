@@ -2,10 +2,15 @@
 
 **Phase:** in `main`: Phases 0–2, 6 (maths), 7, 8; Phases 3–5 written and tested against
 simulated data and imported files; screens for all five steps. Still possible without hardware: parts of Phase 9
-(first-run checklist, docs/measuring.md, docs/dats-v3.md). Needs hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1
+(first-run checklist, saving captures into the project folder). Needs hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1
 calibration (G3), real driver measurements and the S-92 design.
 
 ## Last done (2026-12-08)
+- docs/measuring.md (user guide: safety, room, mic, wiring, the five steps, near-field,
+  troubleshooting) and docs/dats-v3.md (discovery procedure, no findings yet).
+- Tweeter protection capacitor: enter its value in the Drivers step, and its effect
+  (V_t/V = Z/(Z + 1/jωC)) is removed from the tweeter's response, using the tweeter ZMA from the
+  Impedance step or Re = 3.2 Ω as a fallback. 100 µF costs −0.3 dB / 15° at 2 kHz otherwise.
 - App bundle: `scripts/bundle-macos.sh` → `target/bundle/Atticus.app` (release build, icon from
   `assets/icon.svg`, Info.plist with the microphone usage text, ad-hoc signature, verified).
 - In-app explanations (UI.md §7): 14 short topics (gating, timing reference, drift, near-field,

@@ -109,7 +109,7 @@ impl PrepareUi {
                     .small_button(format!("Use measured woofer ({side}) as far-field"))
                     .clicked()
                 {
-                    match c.to_frd(&drivers.gate) {
+                    match drivers.frd(c) {
                         Ok(frd) => {
                             self.state.far = Some(Source {
                                 label: format!("measured woofer ({side})"),
