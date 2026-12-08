@@ -45,3 +45,6 @@ opt-level = 2
 
 [profile.dev.package.atticus-xover]
 opt-level = 2
+
+[profile.dev.package.atticus-measure]
+opt-level = 2
