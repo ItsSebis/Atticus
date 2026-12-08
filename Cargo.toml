@@ -12,7 +12,10 @@ publish = false
 # Internal crates are added here when a phase first needs them (direction: PLAN.md §1).
 atticus-io = { path = "crates/atticus-io" }
 atticus-dsp = { path = "crates/atticus-dsp" }
+atticus-xover = { path = "crates/atticus-xover" }
 eframe = "0.38"
+egui_plot = "0.39"
+rfd = "0.18"
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 toml = "1"
@@ -33,4 +36,12 @@ expect_used = "deny"
 
 # Optimise dependencies (FFT, egui) even in dev/test builds; our own code stays debuggable.
 [profile.dev.package."*"]
+opt-level = 2
+
+# The maths crates too: the optimiser tests run 10× faster. Semantics are unchanged (f64,
+# no fast-math); debug assertions stay on.
+[profile.dev.package.atticus-dsp]
+opt-level = 2
+
+[profile.dev.package.atticus-xover]
 opt-level = 2

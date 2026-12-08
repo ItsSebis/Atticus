@@ -48,6 +48,46 @@ impl Slope {
         1.0 / den
     }
 
+    /// Filter order.
+    pub fn order(self) -> usize {
+        self.coefficients().len()
+    }
+
+    /// Butterworth slope of a given order (1–4).
+    pub fn butterworth(order: usize) -> Option<Slope> {
+        match order {
+            1 => Some(Slope::Bw1),
+            2 => Some(Slope::Bw2),
+            3 => Some(Slope::Bw3),
+            4 => Some(Slope::Bw4),
+            _ => None,
+        }
+    }
+
+    /// Normalised element values g1, g2, … of a ladder (series, shunt, series, …) driven by
+    /// an ideal voltage source into 1 Ω that has this transfer function. Denormalise a
+    /// low-pass with L = g·R/ω0, C = g/(R·ω0) and a high-pass with C = 1/(g·R·ω0),
+    /// L = R/(g·ω0). From expanding the ladder polynomial (see the G7 tests).
+    pub fn ladder_values(self) -> Vec<f64> {
+        let a = self.coefficients();
+        match a.len() {
+            1 => vec![a[0]],
+            2 => vec![a[0], a[1] / a[0]],
+            3 => {
+                let l3 = a[2] / a[1];
+                let l1 = a[0] - l3;
+                vec![l1, a[1] / l1, l3]
+            }
+            _ => {
+                let c4 = a[3] / a[2];
+                let l1c2 = a[1] - c4 * a[0];
+                let l3 = a[2] / l1c2;
+                let l1 = a[0] - l3;
+                vec![l1, l1c2 / l1, l3, c4]
+            }
+        }
+    }
+
     pub fn lowpass(self, fc_hz: f64, f_hz: f64) -> Complex64 {
         self.eval(Complex64::new(0.0, f_hz / fc_hz))
     }
@@ -114,6 +154,18 @@ mod tests {
     fn corner_levels() {
         assert!((db(Slope::Bw2.lowpass(1000.0, 1000.0)) + 3.0103).abs() < 1e-3);
         assert!((db(Slope::Lr4.highpass(1000.0, 1000.0)) + 6.0206).abs() < 1e-3);
+    }
+
+    #[test]
+    fn ladder_values_match_textbook_tables() {
+        let close = |a: &[f64], b: &[f64]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-4);
+        assert!(close(&Slope::Bw3.ladder_values(), &[1.5, 4.0 / 3.0, 0.5]));
+        assert!(close(
+            &Slope::Lr4.ladder_values(),
+            &[1.885_618, 1.590_990, 0.942_809, 0.353_553]
+        ));
+        assert!(close(&Slope::Bw2.ladder_values(), &[SQRT_2, 1.0 / SQRT_2]));
+        assert_eq!(Slope::Lr4.order(), 4);
     }
 
     fn lr4(hp: Option<f64>, lp: Option<f64>) -> PathTarget {

@@ -21,6 +21,8 @@ pub enum Field {
     Rs,
     /// L-pad parallel resistor.
     Rp,
+    /// Coil resistance (inductor elements). Editable; not meant as an optimiser parameter.
+    Dcr,
 }
 
 impl Element {
@@ -38,6 +40,13 @@ impl Element {
             (SeriesNotch { c_farad, .. } | ShuntNotch { c_farad, .. }, Field::C) => Some(c_farad),
             (LPad { rs_ohm, .. }, Field::Rs) => Some(rs_ohm),
             (LPad { rp_ohm, .. }, Field::Rp) => Some(rp_ohm),
+            (
+                SeriesL { dcr_ohm, .. }
+                | ShuntL { dcr_ohm, .. }
+                | SeriesNotch { dcr_ohm, .. }
+                | ShuntNotch { dcr_ohm, .. },
+                Field::Dcr,
+            ) => Some(dcr_ohm),
             _ => None,
         }
     }
@@ -56,6 +65,13 @@ impl Element {
             | (SeriesNotch { c_farad, .. } | ShuntNotch { c_farad, .. }, Field::C) => *c_farad = v,
             (LPad { rs_ohm, .. }, Field::Rs) => *rs_ohm = v,
             (LPad { rp_ohm, .. }, Field::Rp) => *rp_ohm = v,
+            (
+                SeriesL { dcr_ohm, .. }
+                | ShuntL { dcr_ohm, .. }
+                | SeriesNotch { dcr_ohm, .. }
+                | ShuntNotch { dcr_ohm, .. },
+                Field::Dcr,
+            ) => *dcr_ohm = v,
             _ => return None,
         }
         Some(e)
@@ -293,28 +309,62 @@ pub fn optimize(
     let mut evals = 0usize;
     let mut cancelled = false;
     let mut best_error = f64::INFINITY;
-    let mut objective = |x: &[f64]| -> Option<f64> {
-        if cancel.load(Ordering::Relaxed) {
-            cancelled = true;
-            return None;
+    // Optimise the parameters at `subset` (indices into `params`) with the others fixed at
+    // `x_full`; writes the result back into `x_full`.
+    let mut run = |subset: &[usize], x_full: &mut Vec<f64>, s: &OptimizeSettings, budget: usize| {
+        let base = x_full.clone();
+        let mut objective = |x: &[f64]| -> Option<f64> {
+            if cancel.load(Ordering::Relaxed) {
+                cancelled = true;
+                return None;
+            }
+            evals += 1;
+            let mut full = base.clone();
+            for (k, &i) in subset.iter().enumerate() {
+                full[i] = x[k];
+            }
+            let c = apply(circuit, params, &to_values(&full));
+            let e = evaluate(&c, target, s).map_or(f64::INFINITY, |sc| sc.error);
+            if e < best_error {
+                best_error = e;
+            }
+            if evals.is_multiple_of(200) {
+                progress(Progress { evals, best_error });
+            }
+            Some(e)
+        };
+        let x0: Vec<f64> = subset.iter().map(|&i| base[i]).collect();
+        let x = nelder_mead_with_restarts(&mut objective, x0, budget);
+        for (k, &i) in subset.iter().enumerate() {
+            x_full[i] = x[k];
         }
-        evals += 1;
-        let c = apply(circuit, params, &to_values(x));
-        let e = evaluate(&c, target, settings).map_or(f64::INFINITY, |s| s.error);
-        if e < best_error {
-            best_error = e;
-        }
-        if evals.is_multiple_of(200) {
-            progress(Progress { evals, best_error });
-        }
-        Some(e)
     };
 
-    let x_best = if params.is_empty() {
-        x0
-    } else {
-        nelder_mead_with_restarts(&mut objective, x0, settings.max_evals)
-    };
+    let mut x_best = x0;
+    let mut paths: Vec<usize> = params.iter().map(|p| p.path).collect();
+    paths.dedup();
+    let all: Vec<usize> = (0..params.len()).collect();
+    if paths.len() > 1 {
+        // Stage 1: each path alone towards its own target (the sum is ignored). Small
+        // problems that Nelder–Mead solves well; together they are a good start for stage 2.
+        let solo = OptimizeSettings {
+            sum_weight: 0.0,
+            ..settings.clone()
+        };
+        let budget = settings.max_evals / (2 * paths.len());
+        for &path in &paths {
+            let subset: Vec<usize> = all
+                .iter()
+                .copied()
+                .filter(|&i| params[i].path == path)
+                .collect();
+            run(&subset, &mut x_best, &solo, budget);
+        }
+        // Stage 2: everything together, including the summed response.
+        run(&all, &mut x_best, settings, settings.max_evals / 2);
+    } else if !params.is_empty() {
+        run(&all, &mut x_best, settings, settings.max_evals);
+    }
     let final_circuit = apply(circuit, params, &to_values(&x_best));
     let score = evaluate(&final_circuit, target, settings)?;
     Ok(OptimizeResult {
