@@ -11,6 +11,7 @@ publish = false
 [workspace.dependencies]
 # Internal crates are added here when a phase first needs them (direction: PLAN.md §1).
 atticus-io = { path = "crates/atticus-io" }
+atticus-dsp = { path = "crates/atticus-dsp" }
 eframe = "0.38"
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }

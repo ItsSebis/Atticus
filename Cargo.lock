@@ -457,6 +457,13 @@ version = "0.1.0"
 [[package]]
 name = "atticus-xover"
 version = "0.1.0"
+dependencies = [
+ "approx",
+ "atticus-dsp",
+ "atticus-io",
+ "num-complex",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "autocfg"
