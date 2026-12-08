@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = ["crates/*", "xtask"]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,7 +10,15 @@ publish = false
 
 [workspace.dependencies]
 # Internal crates are added here when a phase first needs them (direction: PLAN.md §1).
+atticus-io = { path = "crates/atticus-io" }
 eframe = "0.38"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+hound = "3.5"
+num-complex = "0.4"
+approx = "0.7"
+tempfile = "3"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
