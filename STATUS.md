@@ -1,9 +1,18 @@
 # STATUS
 
-**Phase:** Phase 1 done on fixtures (branch `phase-1`, based on `phase-0`). Phase 0's "CI green" is still
-unverified: no GitHub remote yet.
+**Phase:** Phase 2 done (branch `phase-2`, stacked on `phase-1` and `phase-0`). Working
+human-on-the-loop: phases continue in PLAN.md's recommended order (next: 7, the crossover
+simulator). Phase 0's "CI green" is still unverified: no GitHub remote yet.
 
 ## Last done (2026-12-08)
+- Phase 2: `atticus-dsp`. Log sweep (−30 dBFS default, analytic `value_at`), deconvolution by
+  regularised spectral inversion (ADR 002), sub-sample peak finder, windows and gating,
+  IR → FreqResponse, log grid and interpolation, power/complex fractional-octave smoothing,
+  cepstral minimum phase and excess delay, Kaiser-sinc resampler for drift compensation.
+  All G2 acceptance tests pass (`crates/atticus-dsp/tests/g2_acceptance.rs`): delay ±1 sample,
+  gain ±0.01 dB, BW2 HP/LP ±0.1 dB/±2°, ±20 ppm drift over 10 s → < 1 sample, min phase < 1°.
+- Found while testing: accuracy near the sweep's low end needs a long enough pre-roll, so use
+  ≥ 5 s sweeps for 20 Hz work. ADR 002 has the numbers.
 - Phase 1: `atticus-io` reads and writes FRD/ZMA (lossless round trip via shortest float
   formatting), UMIK-1 cal files, WAV (int 16/24/32 in, float32 out) and the project folder
   (`project.toml` + `cabinets/{left,right}/measurements/` + `designs/`, ADR 001). Accepted
@@ -30,7 +39,7 @@ unverified: no GitHub remote yet.
 
 ## Next
 - Push to a GitHub remote and confirm CI is green (Phase 0 exit criterion), then merge `phase-0`.
-- Phase 2: DSP core (sweep, deconvolution, windowing, FFT, smoothing, min-phase).
+- Phase 7: crossover simulator (nodal solver, analytic Butterworth/LR tests, FRD/ZMA driver models).
 
 ## Open questions for the human
 **Ask when the new drivers arrive:**
