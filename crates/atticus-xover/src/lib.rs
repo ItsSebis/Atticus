@@ -4,6 +4,7 @@
 //! (`l_henry`, `c_farad`, `r_ohm`). Each driver path is a ladder solved with ABCD
 //! two-ports (docs/decisions/003-ladder-abcd-solver.md).
 
+mod catalog;
 mod circuit;
 mod design;
 mod driver;
@@ -13,6 +14,7 @@ mod optimize;
 mod parts;
 mod target;
 
+pub use catalog::{Catalog, CatalogPart, CatalogRules, PartKind, PartSeries};
 pub use circuit::{Circuit, Path, PathResult, SimResult, group_delay_s};
 pub use design::{BomRow, Design, DesignPath, Part};
 pub use driver::{DriverModel, SPEED_OF_SOUND_M_S, delay_from_distance_s};

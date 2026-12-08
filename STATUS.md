@@ -9,6 +9,9 @@
   penalty, and coil DCR tied to L via wire diameter. G8 test: a perturbed LR4 2-way converges
   to < 0.5 dB in ≈ 0.1 s. E6/E12/E24 snapping (`SnapRules`), Brooks-coil DCR estimate,
   `designs/*.json` format (`Design`) and BOM export (CSV + Markdown).
+- soundimports.eu parts catalogue with catalogue snapping; decimal-comma support in FRD/ZMA;
+  Dayton ND25FA-4 vendor data in `testdata/vendor/dayton/`; VituixCAD guide for the owner
+  (`docs/vituixcad-golden.md`). CI now runs on every push (github.com/ItsSebis/Atticus).
 - Phase 7: `atticus-xover`. Elements (R, L with DCR, C, series and shunt; L-pad, Zobel,
   series and shunt notch), polarity, acoustic offset (delay, with an mm helper), driver models
   from FRD+ZMA. Each path is solved as an ABCD ladder (ADR 003, not nodal LU: v1 has no
@@ -78,8 +81,11 @@
 - G7 VituixCAD golden test (±0.2 dB / ±3°): the owner will do it on Windows (first time using
   VituixCAD). A step-by-step guide goes in `docs/vituixcad-golden.md`.
 
-**Parts:** supplier is soundimports.eu (owner, 2026-12-08). Next step: use their value lists and DCR
-tables for snapping instead of the E12/Brooks-coil defaults.
+**Parts:** supplier is soundimports.eu. The built-in catalogue
+(`crates/atticus-xover/data/soundimports-2026-12-08.toml`) has real values, DCR and prices:
+Mundorf L71/L100, Dayton LW18, Mundorf BH100 (ferrite); Jantzen Cross Cap, Dayton DMPC,
+Audyn Q4, Jantzen EleCap; Intertechnik MOX10/WAX10, Dayton DNR. `CatalogRules` snaps to them.
+Prices and stock change: refresh the file before ordering.
 
 **When the hardware arrives:**
 - UMIK-1 serial number + 0°/90° cal files → `testdata/umik1/`.
