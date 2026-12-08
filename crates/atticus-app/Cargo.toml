@@ -14,5 +14,8 @@ egui_plot.workspace = true
 rfd.workspace = true
 eframe.workspace = true
 
+[dev-dependencies]
+tempfile.workspace = true
+
 [lints]
 workspace = true

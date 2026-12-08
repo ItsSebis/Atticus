@@ -6,7 +6,8 @@ use std::path::PathBuf;
 use atticus_dsp::{Complex64, log_grid};
 use atticus_io::{DriverRole, Frd, Zma};
 use atticus_xover::{
-    Circuit, DriverModel, Element, Field, Param, Part, Path, PathTarget, Slope, Target, XoverError,
+    Circuit, Design, DesignPath, DriverModel, Element, Field, Param, Part, Path, PathTarget, Slope,
+    Target, XoverError,
 };
 
 /// Nominal impedance of the stand-in driver used until real data is loaded.
@@ -459,6 +460,77 @@ impl CrossoverState {
         Ok(())
     }
 
+    /// The design as saved to `designs/*.json`. Driver file paths are made relative to
+    /// `design_dir` when they are inside it, otherwise kept absolute.
+    pub fn to_design(&self, name: &str, design_dir: &std::path::Path) -> Design {
+        let rel = |p: &PathBuf| {
+            p.strip_prefix(design_dir)
+                .map_or_else(|_| p.clone(), PathBuf::from)
+        };
+        Design {
+            format_version: Design::FORMAT_VERSION,
+            name: name.to_string(),
+            paths: self
+                .paths
+                .iter()
+                .map(|p| DesignPath {
+                    name: p.title().to_lowercase(),
+                    role: p.role,
+                    frd: p.frd.as_ref().map(|(f, _)| rel(f)).unwrap_or_default(),
+                    zma: p.zma.as_ref().map(|(f, _)| rel(f)).unwrap_or_default(),
+                    ref_voltage: p.ref_voltage,
+                    inverted: p.inverted,
+                    delay_s: p.delay_s,
+                    parts: p.parts.clone(),
+                })
+                .collect(),
+            target: Some(self.target()),
+        }
+    }
+
+    /// Rebuild the editor from a saved design. Driver files are read relative to
+    /// `design_dir`; files that cannot be read are reported and that path falls back to the
+    /// stand-in driver.
+    pub fn from_design(d: &Design, design_dir: &std::path::Path) -> (Self, Vec<String>) {
+        let mut s = Self::default();
+        let mut problems = Vec::new();
+        for dp in &d.paths {
+            let Some(p) = s.paths.iter_mut().find(|p| p.role == dp.role) else {
+                problems.push(format!("'{}' has no matching driver role", dp.name));
+                continue;
+            };
+            p.parts = dp.parts.clone();
+            p.inverted = dp.inverted;
+            p.delay_s = dp.delay_s;
+            p.ref_voltage = dp.ref_voltage;
+            if !dp.frd.as_os_str().is_empty() {
+                let f = design_dir.join(&dp.frd);
+                match Frd::read(&f) {
+                    Ok(x) => p.frd = Some((f, x)),
+                    Err(e) => problems.push(e.to_string()),
+                }
+            }
+            if !dp.zma.as_os_str().is_empty() {
+                let f = design_dir.join(&dp.zma);
+                match Zma::read(&f) {
+                    Ok(x) => p.zma = Some((f, x)),
+                    Err(e) => problems.push(e.to_string()),
+                }
+            }
+        }
+        if let Some(t) = &d.target {
+            if let Some((slope, fc)) = t.paths.first().and_then(|p| p.lowpass) {
+                s.target.slope = slope;
+                s.target.fc_low_hz = fc;
+            }
+            if let Some((_, fc)) = t.paths.get(2).and_then(|p| p.highpass) {
+                s.target.fc_high_hz = fc;
+            }
+            s.target.level_db = t.level_db;
+        }
+        (s, problems)
+    }
+
     /// Copy element values from an optimised or snapped circuit back into the parts
     /// (one undo step).
     pub fn apply_circuit(&mut self, c: &Circuit) {
@@ -573,6 +645,45 @@ mod tests {
     }
 
     #[test]
+    fn design_round_trip_with_relative_driver_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/vendor/dayton");
+        std::fs::create_dir_all(dir.path().join("m")).unwrap();
+        let frd = dir.path().join("m/tw.frd");
+        let zma = dir.path().join("m/tw.zma");
+        std::fs::copy(data.join("FRD/ND25FA-4@0.frd"), &frd).unwrap();
+        std::fs::copy(data.join("ZMA/ND25FA-4.zma"), &zma).unwrap();
+
+        let mut s = CrossoverState::default();
+        s.paths[2].frd = Some((frd.clone(), Frd::read(&frd).unwrap()));
+        s.paths[2].zma = Some((zma.clone(), Zma::read(&zma).unwrap()));
+        s.paths[2].inverted = true;
+        s.paths[2].delay_s = 50e-6;
+        s.add_part(2, NEW_PARTS[1].1);
+        s.target.fc_high_hz = 3000.0;
+        s.target.slope = Slope::Lr2;
+
+        let d = s.to_design("test", dir.path());
+        assert_eq!(d.paths[2].frd, PathBuf::from("m/tw.frd"), "stored relative");
+        let text = d.to_json().unwrap();
+        let (back, problems) =
+            CrossoverState::from_design(&Design::from_json(&text).unwrap(), dir.path());
+        assert!(problems.is_empty(), "{problems:?}");
+        assert_eq!(back.paths, s.paths);
+        assert_eq!(back.target.fc_high_hz, 3000.0);
+        assert_eq!(back.target.slope, Slope::Lr2);
+    }
+
+    #[test]
+    fn missing_driver_files_are_reported_not_fatal() {
+        let mut d = CrossoverState::default().to_design("x", std::path::Path::new("/"));
+        d.paths[0].frd = PathBuf::from("does/not/exist.frd");
+        let (s, problems) = CrossoverState::from_design(&d, std::path::Path::new("/tmp"));
+        assert_eq!(problems.len(), 1);
+        assert!(s.paths[0].is_placeholder());
+    }
+
+    #[test]
     fn apply_circuit_copies_values_in_one_undo_step() {
         let mut s = CrossoverState::default();
         s.add_part(2, NEW_PARTS[1].1);
@@ -598,7 +709,9 @@ mod end_to_end {
     use std::sync::atomic::AtomicBool;
 
     use super::*;
-    use atticus_xover::{Catalog, CatalogRules, OptimizeSettings, evaluate, optimize};
+    use atticus_xover::{
+        Catalog, CatalogRules, OptimizeSettings, evaluate, optimize, snap_and_reoptimise,
+    };
 
     fn testdata(rel: &str) -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -688,6 +801,27 @@ mod end_to_end {
             "snapped: {:.2} dB",
             after.max_deviation_db
         );
+        // Snap one part at a time and re-optimise the rest: most of the loss comes back.
+        let reopt = snap_and_reoptimise(
+            &s.circuit().unwrap(),
+            &s.params(),
+            &|e: &Element| rules.snap_element(e),
+            &target,
+            &settings,
+            &cancel,
+            &mut |_| {},
+        )
+        .unwrap();
+        assert!(
+            reopt.score.max_deviation_db < after.max_deviation_db - 0.5,
+            "snap + re-optimise {:.2} dB vs plain snap {:.2} dB",
+            reopt.score.max_deviation_db,
+            after.max_deviation_db
+        );
+        // Every value is a real catalogue value.
+        let resnapped = rules.snap_circuit(&reopt.circuit);
+        assert_eq!(resnapped, reopt.circuit);
+        eprintln!("snap + re-optimise: {:.2} dB", reopt.score.max_deviation_db);
         eprintln!(
             "start {:.2} dB → optimised {:.2} dB ({} evals) → snapped {:.2} dB, min |Z| {:.2} Ω",
             before.max_deviation_db,

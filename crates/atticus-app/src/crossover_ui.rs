@@ -9,8 +9,8 @@ use std::sync::mpsc::{Receiver, channel};
 use atticus_dsp::{Complex64, FreqResponse, SmoothingMode, smooth};
 use atticus_io::{Frd, Zma};
 use atticus_xover::{
-    Catalog, CatalogRules, Design, DesignPath, OptimizeResult, OptimizeSettings, PartKind,
-    Progress, SimResult, Slope, XoverError, evaluate, group_delay_s, optimize,
+    Catalog, CatalogRules, Design, Element, OptimizeResult, OptimizeSettings, PartKind, Progress,
+    SimResult, Slope, XoverError, evaluate, group_delay_s, optimize, snap_and_reoptimise,
 };
 use eframe::egui::{self, Color32, RichText};
 use egui_plot::{GridMark, Legend, Line, LineStyle, Plot, PlotPoints};
@@ -43,7 +43,15 @@ enum JobMsg {
 /// A deferred edit, applied after the parts UI has finished borrowing the state.
 type Action = Box<dyn FnOnce(&mut CrossoverUi)>;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum JobKind {
+    Optimise,
+    /// Snap to the catalogue part by part, re-optimising the rest after each snap.
+    SnapReoptimise,
+}
+
 struct Job {
+    kind: JobKind,
     cancel: Arc<AtomicBool>,
     rx: Receiver<JobMsg>,
     progress: Option<Progress>,
@@ -64,6 +72,8 @@ pub struct CrossoverUi {
     job: Option<Job>,
     message: Option<String>,
     hover_hz: Option<f64>,
+    /// Re-optimise the remaining parts after each snap (slower, more accurate).
+    reoptimise_snap: bool,
 }
 
 impl Default for CrossoverUi {
@@ -89,6 +99,7 @@ impl Default for CrossoverUi {
             job: None,
             message: None,
             hover_hz: None,
+            reoptimise_snap: true,
         }
     }
 }
@@ -162,7 +173,7 @@ impl CrossoverUi {
         s
     }
 
-    fn start_optimise(&mut self, ctx: &egui::Context) {
+    fn start_optimise(&mut self, ctx: &egui::Context, kind: JobKind) {
         let params = self.state.params();
         if params.is_empty() {
             self.message = Some("Add some unlocked parts first.".into());
@@ -177,6 +188,12 @@ impl CrossoverUi {
         };
         let target = self.state.target();
         let settings = self.settings();
+        let snap_choice = (
+            self.catalog.clone(),
+            self.inductors.clone(),
+            self.capacitors.clone(),
+            self.resistors.clone(),
+        );
         let cancel = Arc::new(AtomicBool::new(false));
         let (tx, rx) = channel();
         let flag = Arc::clone(&cancel);
@@ -188,11 +205,43 @@ impl CrossoverUi {
                 let _ = tx2.send(JobMsg::Progress(p));
                 ctx2.request_repaint();
             };
-            let r = optimize(&circuit, &params, &target, &settings, &flag, &mut progress);
+            let r = match kind {
+                JobKind::Optimise => {
+                    optimize(&circuit, &params, &target, &settings, &flag, &mut progress)
+                }
+                JobKind::SnapReoptimise => {
+                    let (cat, l, c, r) = snap_choice;
+                    let series = cat
+                        .as_ref()
+                        .and_then(|cat| Some((cat.series(&l)?, cat.series(&c)?, cat.series(&r)?)));
+                    match series {
+                        Some((inductors, capacitors, resistors)) => {
+                            let rules = CatalogRules {
+                                inductors,
+                                capacitors,
+                                resistors,
+                            };
+                            snap_and_reoptimise(
+                                &circuit,
+                                &params,
+                                &|e: &Element| rules.snap_element(e),
+                                &target,
+                                &settings,
+                                &flag,
+                                &mut progress,
+                            )
+                        }
+                        None => Err(XoverError::Invalid(
+                            "pick a series for each part type".into(),
+                        )),
+                    }
+                }
+            };
             let _ = tx.send(JobMsg::Done(r));
             ctx.request_repaint();
         });
         self.job = Some(Job {
+            kind,
             cancel,
             rx,
             progress: None,
@@ -209,31 +258,42 @@ impl CrossoverUi {
                 JobMsg::Done(r) => done = Some(r),
             }
         }
-        if let Some(r) = done {
-            self.job = None;
-            match r {
-                Ok(res) => {
-                    self.state.apply_circuit(&res.circuit);
+        let Some(r) = done else { return };
+        let kind = job.kind;
+        self.job = None;
+        match r {
+            Ok(res) => {
+                self.state.apply_circuit(&res.circuit);
+                if kind == JobKind::Optimise {
                     self.before = None;
-                    self.invalidate();
-                    self.message = Some(format!(
-                        "{} after {} evaluations: max deviation {:.2} dB, min |Z| {:.2} Ω.",
-                        if res.cancelled {
-                            "Stopped"
-                        } else {
-                            "Optimised"
-                        },
-                        res.evals,
-                        res.score.max_deviation_db,
-                        res.score.min_impedance_ohm
-                    ));
                 }
-                Err(e) => self.message = Some(format!("Optimiser failed: {e}")),
+                self.invalidate();
+                let what = match (kind, res.cancelled) {
+                    (_, true) => "Stopped",
+                    (JobKind::Optimise, false) => "Optimised",
+                    (JobKind::SnapReoptimise, false) => "Snapped to real parts",
+                };
+                let dashed = if kind == JobKind::SnapReoptimise {
+                    " Dashed = before."
+                } else {
+                    ""
+                };
+                self.message = Some(format!(
+                    "{what} after {} evaluations: max deviation {:.2} dB, min |Z| {:.2} Ω.{dashed}",
+                    res.evals, res.score.max_deviation_db, res.score.min_impedance_ohm
+                ));
             }
+            Err(e) => self.message = Some(format!("Optimiser failed: {e}")),
         }
     }
 
-    fn snap(&mut self) {
+    fn snap(&mut self, ctx: &egui::Context) {
+        if self.reoptimise_snap {
+            self.resimulate();
+            self.before = self.sim.clone();
+            self.start_optimise(ctx, JobKind::SnapReoptimise);
+            return;
+        }
         let snapped = {
             let Some(cat) = &self.catalog else {
                 self.message = Some("Parts catalogue could not be loaded.".into());
@@ -273,27 +333,80 @@ impl CrossoverUi {
         }
     }
 
-    fn design(&self) -> Design {
-        Design {
-            format_version: Design::FORMAT_VERSION,
-            name: "S-92".into(),
-            paths: self
-                .state
-                .paths
-                .iter()
-                .map(|p| DesignPath {
-                    name: p.title().to_lowercase(),
-                    role: p.role,
-                    frd: p.frd.as_ref().map(|(a, _)| a.clone()).unwrap_or_default(),
-                    zma: p.zma.as_ref().map(|(a, _)| a.clone()).unwrap_or_default(),
-                    ref_voltage: p.ref_voltage,
-                    inverted: p.inverted,
-                    delay_s: p.delay_s,
-                    parts: p.parts.clone(),
-                })
-                .collect(),
-            target: Some(self.state.target()),
+    fn save_design(&mut self) {
+        let Some(path) = rfd::FileDialog::new()
+            .set_file_name("crossover.json")
+            .add_filter("Atticus design", &["json"])
+            .save_file()
+        else {
+            return;
+        };
+        let dir = path.parent().map(FsPath::to_path_buf).unwrap_or_default();
+        let name = path
+            .file_stem()
+            .map_or("design".into(), |s| s.to_string_lossy().into_owned());
+        let result = self
+            .state
+            .to_design(&name, &dir)
+            .to_json()
+            .map_err(|e| e.to_string())
+            .and_then(|text| std::fs::write(&path, text).map_err(|e| e.to_string()));
+        self.message = Some(match result {
+            Ok(()) => format!("Design saved to {}", path.display()),
+            Err(e) => format!("Could not save: {e}"),
+        });
+    }
+
+    fn open_design(&mut self) {
+        let Some(path) = rfd::FileDialog::new()
+            .add_filter("Atticus design", &["json"])
+            .pick_file()
+        else {
+            return;
+        };
+        let dir = path.parent().map(FsPath::to_path_buf).unwrap_or_default();
+        let loaded = std::fs::read_to_string(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|t| Design::from_json(&t).map_err(|e| e.to_string()));
+        match loaded {
+            Ok(d) => {
+                let (state, problems) = CrossoverState::from_design(&d, &dir);
+                self.state = state;
+                self.before = None;
+                self.invalidate();
+                self.message = Some(if problems.is_empty() {
+                    format!("Opened {}", file_name(&path))
+                } else {
+                    format!(
+                        "Opened {} with problems: {}",
+                        file_name(&path),
+                        problems.join("; ")
+                    )
+                });
+            }
+            Err(e) => self.message = Some(format!("Could not open {}: {e}", file_name(&path))),
         }
+    }
+
+    fn export_schematic(&mut self) {
+        let Some(path) = rfd::FileDialog::new()
+            .set_file_name("schematic.svg")
+            .add_filter("SVG", &["svg"])
+            .save_file()
+        else {
+            return;
+        };
+        let svg = self
+            .state
+            .to_design("S-92 crossover", FsPath::new(""))
+            .schematic_svg();
+        self.message = Some(match std::fs::write(&path, svg) {
+            Ok(()) => format!(
+                "Schematic saved to {} (open it in a browser to print)",
+                path.display()
+            ),
+            Err(e) => format!("Could not save: {e}"),
+        });
     }
 
     fn export_bom(&mut self) {
@@ -305,7 +418,7 @@ impl CrossoverUi {
         else {
             return;
         };
-        let d = self.design();
+        let d = self.state.to_design("S-92 crossover", FsPath::new(""));
         let text = if path.extension().is_some_and(|e| e == "csv") {
             d.bom_csv()
         } else {
@@ -442,7 +555,7 @@ impl CrossoverUi {
             .clicked()
         {
             let ctx = ui.ctx().clone();
-            self.start_optimise(&ctx);
+            self.start_optimise(&ctx, JobKind::Optimise);
         }
 
         ui.add_space(12.0);
@@ -463,9 +576,14 @@ impl CrossoverUi {
                     });
             }
         }
+        ui.checkbox(&mut self.reoptimise_snap, "Re-optimise while snapping")
+            .on_hover_text(
+                "Snap one part at a time and re-tune the rest. Slower, noticeably more accurate.",
+            );
         ui.horizontal(|ui| {
-            if ui.button("Snap to real parts").clicked() {
-                self.snap();
+            if self.job.is_none() && ui.button("Snap to real parts").clicked() {
+                let ctx = ui.ctx().clone();
+                self.snap(&ctx);
             }
             if self.before.is_some() && ui.button("Hide before").clicked() {
                 self.before = None;
@@ -473,9 +591,22 @@ impl CrossoverUi {
         });
 
         ui.add_space(12.0);
-        if ui.button("Export parts list…").clicked() {
-            self.export_bom();
-        }
+        ui.horizontal(|ui| {
+            if ui.button("Open design…").clicked() {
+                self.open_design();
+            }
+            if ui.button("Save design…").clicked() {
+                self.save_design();
+            }
+        });
+        ui.horizontal(|ui| {
+            if ui.button("Export parts list…").clicked() {
+                self.export_bom();
+            }
+            if ui.button("Export schematic…").clicked() {
+                self.export_schematic();
+            }
+        });
 
         if let Some(m) = &self.message {
             ui.add_space(12.0);
