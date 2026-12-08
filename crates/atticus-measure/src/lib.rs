@@ -4,7 +4,10 @@
 //! The math parts are pure and testable without hardware.
 
 mod merge;
+mod timing;
 mod ts;
+
+pub use timing::{CapturePlan, SweepRequest, TWEETER_MIN_HZ, TimedCapture, analyse_capture};
 
 pub use merge::{
     MergeSettings, Merged, baffle_step, baffle_step_f3_hz, merge_near_far,

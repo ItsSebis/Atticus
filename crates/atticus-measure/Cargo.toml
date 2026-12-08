@@ -8,11 +8,11 @@ publish.workspace = true
 
 [dependencies]
 atticus-dsp.workspace = true
+atticus-io.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
 approx.workspace = true
-atticus-io.workspace = true
 
 [lints]
 workspace = true
