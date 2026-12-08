@@ -1,10 +1,18 @@
 # STATUS
 
 **Phase:** Phase 3 written and tested against a simulated device (merged into `main`). Its exit criterion (G1 on real hardware, G5 on a bench) needs the UMIK-1.
-Hardware-free work left: Impedance and Prepare screens on imported files, Drivers screen
-wired to the engine.
+Hardware-free work left: Impedance and Prepare screens on imported files.
 
 ## Last done (2026-12-08)
+- Drivers screen (UI.md §5 ②): device pickers (UMIK-1 preselected when plugged in, plus a
+  "Simulation (no sound)" device), wiring note, Left/Right cabinet, sweep length at −30 dBFS,
+  per-role range with the tweeter 2 kHz guard and protection-cap reminder, persistent "don't
+  move the mic" warning, **Measure next driver** in a background thread, checklist
+  (✓ + drift per capture, Use in crossover, FRD export, Re-measure), impulse response with
+  gate markers, gated response (1/6 oct, fixed 50 dB window). Status bar shows the devices.
+  `--demo-capture` runs one simulated capture at startup (simulation only: no sound).
+  Not yet: UMIK-1 calibration (Phase 5, G3), saving captures into the project folder,
+  draggable gate markers.
 - Owner: the Fosi amplifier is stereo, so the ADR 004 wiring works (tweeter on one channel as
   the reference, the other channel switched to the driver under test).
 - Phase 3: ADR 004 (acoustic timing reference, two reference sweeps bracketing the

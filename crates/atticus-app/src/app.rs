@@ -4,6 +4,7 @@
 use eframe::egui;
 
 use crate::crossover_ui::CrossoverUi;
+use crate::drivers_ui::{DriversEvent, DriversUi};
 use crate::workflow::Step;
 
 /// Default output level (CLAUDE.md safety rule: never raise the default).
@@ -13,6 +14,7 @@ const DEFAULT_OUTPUT_LEVEL_DBFS: f64 = -30.0;
 pub struct AtticusApp {
     step: Step,
     crossover: CrossoverUi,
+    drivers: DriversUi,
 }
 
 impl AtticusApp {
@@ -21,6 +23,12 @@ impl AtticusApp {
             step,
             ..Self::default()
         }
+    }
+
+    /// Developer demo: one simulated capture (no sound, no hardware).
+    pub fn with_demo_capture(mut self) -> Self {
+        self.drivers.demo_capture();
+        self
     }
 
     /// ⌘1–⌘5 jump to a workflow step (UI.md §6).
@@ -65,7 +73,7 @@ impl eframe::App for AtticusApp {
 
         egui::Panel::bottom("status").show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.label("Devices: UMIK-1 ○  DATS V3 ○  Output: none ○");
+                ui.label(format!("Devices: {}", self.drivers.status_line()));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(format!("Level {DEFAULT_OUTPUT_LEVEL_DBFS:.0} dBFS"));
                 });
@@ -81,6 +89,8 @@ impl eframe::App for AtticusApp {
                 ui.add_space(8.0);
                 if self.step == Step::Crossover {
                     egui::ScrollArea::vertical().show(ui, |ui| self.crossover.step_panel(ui));
+                } else if self.step == Step::Drivers {
+                    egui::ScrollArea::vertical().show(ui, |ui| self.drivers.step_panel(ui));
                 } else {
                     ui.weak("Not implemented yet.");
                 }
@@ -88,6 +98,12 @@ impl eframe::App for AtticusApp {
 
         if self.step == Step::Crossover {
             egui::CentralPanel::default().show(ui, |ui| self.crossover.main_area(ui));
+        } else if self.step == Step::Drivers {
+            let mut event = None;
+            egui::CentralPanel::default().show(ui, |ui| event = self.drivers.main_area(ui));
+            if let Some(DriversEvent::UseInCrossover { role, label, frd }) = event {
+                self.crossover.use_measured(role, &label, frd);
+            }
         } else {
             egui::CentralPanel::default().show(ui, |ui| {
                 ui.centered_and_justified(|ui| {

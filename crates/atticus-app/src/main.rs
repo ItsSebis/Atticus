@@ -1,10 +1,11 @@
 //! Atticus: measure drivers and design a passive 3-way crossover for the Kenwood S-92 rebuild.
 
 mod app;
-#[allow(dead_code)] // wired into the Drivers step next
 mod capture;
 mod crossover;
 mod crossover_ui;
+mod drivers;
+mod drivers_ui;
 mod workflow;
 
 /// `--step N` (1–5) opens that workflow step directly.
@@ -28,6 +29,15 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Atticus",
         options,
-        Box::new(|_cc| Ok(Box::new(app::AtticusApp::starting_at(start_step())))),
+        Box::new(|_cc| {
+            let app = app::AtticusApp::starting_at(start_step());
+            // `--demo-capture`: one simulated measurement (simulation engine: no sound).
+            let app = if std::env::args().any(|a| a == "--demo-capture") {
+                app.with_demo_capture()
+            } else {
+                app
+            };
+            Ok(Box::new(app))
+        }),
     )
 }

@@ -117,7 +117,7 @@ fn fmt_hz(f: f64) -> String {
 }
 
 /// Grid lines at 1-2-5 per decade on a log10(f) axis.
-fn log_freq_marks(input: egui_plot::GridInput) -> Vec<GridMark> {
+pub(crate) fn log_freq_marks(input: egui_plot::GridInput) -> Vec<GridMark> {
     let (lo, hi) = input.bounds;
     let mut marks = Vec::new();
     let mut decade = lo.floor() as i32;
@@ -136,7 +136,7 @@ fn log_freq_marks(input: egui_plot::GridInput) -> Vec<GridMark> {
     marks
 }
 
-fn freq_label(mark: GridMark, _range: &std::ops::RangeInclusive<f64>) -> String {
+pub(crate) fn freq_label(mark: GridMark, _range: &std::ops::RangeInclusive<f64>) -> String {
     let f = 10f64.powf(mark.value);
     if f >= 1000.0 {
         format!("{}k", (f / 1000.0).round())
@@ -146,6 +146,14 @@ fn freq_label(mark: GridMark, _range: &std::ops::RangeInclusive<f64>) -> String 
 }
 
 impl CrossoverUi {
+    /// Put a measured response from the Drivers step into the matching path.
+    pub fn use_measured(&mut self, role: atticus_io::DriverRole, label: &str, frd: Frd) {
+        if let Some(p) = self.state.paths.iter_mut().find(|p| p.role == role) {
+            p.frd = Some((std::path::PathBuf::from(label), frd));
+            self.invalidate();
+        }
+    }
+
     fn invalidate(&mut self) {
         self.dirty = true;
     }
