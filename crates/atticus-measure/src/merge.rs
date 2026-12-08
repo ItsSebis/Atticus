@@ -170,3 +170,85 @@ pub fn merge_near_far(
         delay_s,
     })
 }
+
+/// Voltage reaching a driver behind a series capacitor `c_farad`: V_driver / V_in =
+/// Z / (Z + 1/(jωC)), with `z` the driver's impedance at `f_hz`.
+pub fn series_cap_transfer(f_hz: f64, c_farad: f64, z: Complex64) -> Complex64 {
+    let zc = 1.0 / Complex64::new(0.0, 2.0 * PI * f_hz * c_farad);
+    z / (z + zc)
+}
+
+/// Take the effect of a series protection capacitor out of a driver measurement. `impedance`
+/// is the driver's measured impedance (any grid covering the response, interpolated); without
+/// it a resistive `fallback_ohm` is assumed, which is an approximation near the driver's
+/// resonance.
+pub fn remove_series_cap(
+    resp: &FreqResponse,
+    c_farad: f64,
+    impedance: Option<&FreqResponse>,
+    fallback_ohm: f64,
+) -> Result<FreqResponse, MeasureError> {
+    if !(c_farad > 0.0 && fallback_ohm > 0.0) {
+        return Err(MeasureError::Invalid(
+            "capacitor and fallback impedance must be > 0".into(),
+        ));
+    }
+    let z: Vec<Complex64> = match impedance {
+        Some(zr) => {
+            zr.interpolate_extended(&resp.freqs)
+                .map_err(|e| MeasureError::Invalid(e.to_string()))?
+                .values
+        }
+        None => vec![Complex64::new(fallback_ohm, 0.0); resp.freqs.len()],
+    };
+    Ok(FreqResponse {
+        freqs: resp.freqs.clone(),
+        values: resp
+            .values
+            .iter()
+            .zip(&resp.freqs)
+            .zip(&z)
+            .map(|((v, &f), &zz)| v / series_cap_transfer(f, c_farad, zz))
+            .collect(),
+    })
+}
+
+#[cfg(test)]
+mod cap_tests {
+    use super::*;
+
+    #[test]
+    fn removing_the_cap_restores_the_bare_driver() {
+        // Tweeter: 3 Ω with a resonance bump; flat 90 dB acoustic response; 100 µF in series.
+        let z = |f: f64| {
+            Complex64::new(3.0, 0.0)
+                + Complex64::new(2.0, 0.0)
+                    / (1.0 + Complex64::new(0.0, 4.0 * (f / 1500.0 - 1500.0 / f)))
+        };
+        let freqs = atticus_dsp::log_grid(1000.0, 20_000.0, 48);
+        let measured = FreqResponse {
+            values: freqs
+                .iter()
+                .map(|&f| 10f64.powf(90.0 / 20.0) * series_cap_transfer(f, 100e-6, z(f)))
+                .collect(),
+            freqs: freqs.clone(),
+        };
+        // The cap costs a little level and some phase at 2 kHz…
+        let i = freqs.iter().position(|&f| f >= 2000.0).unwrap();
+        assert!(measured.values[i].arg().to_degrees() > 10.0);
+        // …and removing it with the real impedance gives back exactly flat, zero phase.
+        let zr = FreqResponse {
+            values: freqs.iter().map(|&f| z(f)).collect(),
+            freqs: freqs.clone(),
+        };
+        let fixed = remove_series_cap(&measured, 100e-6, Some(&zr), 3.0).unwrap();
+        for v in &fixed.values {
+            assert!((20.0 * v.norm().log10() - 90.0).abs() < 1e-6);
+            assert!(v.arg().abs() < 1e-6);
+        }
+        // With only a resistive guess it is still close away from the resonance.
+        let approx = remove_series_cap(&measured, 100e-6, None, 3.0).unwrap();
+        let j = freqs.iter().position(|&f| f >= 8000.0).unwrap();
+        assert!((20.0 * approx.values[j].norm().log10() - 90.0).abs() < 0.05);
+    }
+}

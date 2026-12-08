@@ -11,7 +11,7 @@ pub use timing::{CapturePlan, SweepRequest, TWEETER_MIN_HZ, TimedCapture, analys
 
 pub use merge::{
     MergeSettings, Merged, baffle_step, baffle_step_f3_hz, merge_near_far,
-    nearfield_to_farfield_db, piston_radius_m,
+    nearfield_to_farfield_db, piston_radius_m, remove_series_cap, series_cap_transfer,
 };
 
 pub use ts::{
