@@ -1,12 +1,19 @@
 # STATUS
 
-**Phase:** Phase 8 done as far as possible without real drivers (branch `phase-8-finish`, stacked on
-`phase-8-ui` → `phase-8` → `phase-7` → `phase-2` → `phase-1` → `phase-0`). Phases 4 and 6 maths done (branch
-`phase-4-math`). Still possible without hardware: the Phase 3 audio engine against a mock
-device (ADR for the acoustic timing reference first) and the Impedance/Prepare screens on
-imported files. The final checks of Phases 3–5 need the UMIK-1, the DATS and the drivers. Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. 
+**Phase:** Phase 3 written and tested against a simulated device (branch `phase-3-engine`, on
+`phase-4-math`). Its exit criterion (G1 on real hardware, G5 on a bench) needs the UMIK-1.
+Hardware-free work left: Impedance and Prepare screens on imported files, Drivers screen
+wired to the engine.
 
 ## Last done (2026-12-08)
+- Phase 3: ADR 004 (acoustic timing reference, two reference sweeps bracketing the
+  measurement). `atticus-measure::timing`: capture plan, drift from the reference spacing,
+  resampling, t0 = reference arrival found again after correction (that fixed a −0.45 µs/ppm
+  bias). Simulated captures with ±20 ppm drift: relative arrival within 0.5 µs (G5: 10 µs).
+  `SweepRequest` enforces the 2 kHz tweeter limit. `atticus-audio`: device listing (works on
+  this Mac), UMIK-1/DATS recognition, `CpalEngine` (separate in/out devices, rtrb ring
+  buffers, atomics only in callbacks, −30 dBFS level guard), `MockDuplex`. App glue
+  `capture_driver` tested end to end on the mock.
 - Phase 6 maths (`atticus-measure::merge`): baffle step as a first-order min-phase shelf
   (f3 = 115/W; approximate, no diffraction ripple or chamfer), Keele near-field scaling
   (a/2r), near/far merge with automatic level match, raised-cosine crossfade, and phase =
@@ -126,7 +133,14 @@ Prices and stock change: refresh the file before ordering.
   DATS's export lists Kr/Xr/Ki/Xi, i.e. probably the Wright inductance model, whose exact
   form I could not verify. The real G4 check is the W 200 S in DATS vs. Atticus.
 
+**Measurement setup (ADR 004):**
+- Is the Fosi amplifier stereo, and can the tweeter stay connected to one channel (with its
+  protection cap) while the other channel is switched between woofer, mid and tweeter? The
+  timing reference needs this.
+
 **When the hardware arrives:**
+- G1: `cargo test -p atticus-audio --test hardware -- --ignored --nocapture` (plays 20 sweeps
+  at −30 dBFS through the default output; keep the amp low).
 - UMIK-1 serial number + 0°/90° cal files → `testdata/umik1/`.
 
 **Waiting on the owner:**
