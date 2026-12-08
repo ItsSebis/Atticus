@@ -56,6 +56,19 @@ pub struct DriverEntry {
     pub model: String,
 }
 
+/// How a captured impulse response was made (ADR 004), so it can be analysed again.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CaptureMeta {
+    /// Sample index of t0 (the timing reference's arrival) in the WAV.
+    pub t0_index: usize,
+    pub sample_rate_hz: f64,
+    pub f1_hz: f64,
+    pub f2_hz: f64,
+    pub drift_ppm: f64,
+    pub reference_arrival_s: f64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MeasurementEntry {
@@ -65,6 +78,9 @@ pub struct MeasurementEntry {
     pub driver: Option<DriverRole>,
     #[serde(default)]
     pub note: String,
+    /// Present for impulse responses captured by Atticus.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capture: Option<CaptureMeta>,
 }
 
 impl MeasurementEntry {

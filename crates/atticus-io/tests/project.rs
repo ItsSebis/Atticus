@@ -25,6 +25,14 @@ fn sample() -> Project {
             file: PathBuf::from("cabinets/left/measurements/woofer-far.frd"),
             driver: Some(DriverRole::Woofer),
             note: "1 m, tweeter axis".into(),
+            capture: Some(atticus_io::CaptureMeta {
+                t0_index: 240,
+                sample_rate_hz: 48_000.0,
+                f1_hz: 10.0,
+                f2_hz: 20_000.0,
+                drift_ppm: 3.5,
+                reference_arrival_s: 0.031,
+            }),
         });
     p
 }
@@ -67,6 +75,7 @@ fn measurement_kind_comes_from_extension() {
         file: PathBuf::from(f),
         driver: None,
         note: String::new(),
+        capture: None,
     };
     assert_eq!(m("a/b.frd").kind(), Some(MeasurementKind::Frd));
     assert_eq!(m("a/b.ZMA").kind(), Some(MeasurementKind::Zma));
@@ -92,6 +101,7 @@ fn rejects_measurement_paths_outside_the_project() {
             file: PathBuf::from(bad),
             driver: None,
             note: String::new(),
+            capture: None,
         });
         let text = p.to_toml().unwrap();
         assert!(matches!(load_text(&text), Err(Error::Project(_))), "{bad}");
@@ -105,6 +115,7 @@ fn rejects_unknown_measurement_extension() {
         file: PathBuf::from("cabinets/left/measurements/x.txt"),
         driver: None,
         note: String::new(),
+        capture: None,
     });
     let text = p.to_toml().unwrap();
     assert!(matches!(load_text(&text), Err(Error::Project(_))));

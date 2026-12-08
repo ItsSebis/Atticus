@@ -12,7 +12,8 @@ mod wav;
 
 pub use error::{Error, ParseErrorKind};
 pub use project::{
-    CabinetEntry, CabinetSide, DriverEntry, DriverRole, MeasurementEntry, MeasurementKind, Project,
+    CabinetEntry, CabinetSide, CaptureMeta, DriverEntry, DriverRole, MeasurementEntry,
+    MeasurementKind, Project,
 };
 pub use response::{Frd, Zma};
 pub use umik::UmikCalibration;
