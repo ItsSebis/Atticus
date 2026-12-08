@@ -1,7 +1,7 @@
 # STATUS
 
 **Phase:** Phase 8 in progress: simulator side done, UI next (branch `phase-8`, stacked on
-`phase-7` → `phase-2` → `phase-1` → `phase-0`). Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. Phase 0's "CI green" is still unverified: no GitHub remote yet.
+`phase-7` → `phase-2` → `phase-1` → `phase-0`). Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. 
 
 ## Last done (2026-12-08)
 - Phase 8, simulator side: targets (BW1–4, LR2/LR4, level and tilt), Nelder–Mead optimiser on
@@ -50,7 +50,7 @@
 - Tweeter sweep-start limit raised from 1.5 kHz to 2 kHz (ND25FA-4 Fs = 1,350 Hz). Changed in CLAUDE.md and PLAN.md.
 
 ## Next
-- Push to a GitHub remote and confirm CI is green (Phase 0 exit criterion), then merge `phase-0`.
+- Confirm CI is green on GitHub (Phase 0 exit criterion). Remote: github.com/ItsSebis/Atticus.
 - Phase 8 UI: three-column crossover editor (UI.md §5 ④), live plots, Optimise and Snap with
   a before/after overlay, BOM and schematic export. Then the hardware-free maths of Phase 4
   (T/S fitting on synthetic impedance) and Phase 6 (baffle step, near-field merge).
@@ -72,27 +72,21 @@
 - A real REW FRD/ZMA export (any measurement) → `testdata/fixtures/`. The current ones are hand-made.
 - G10 "VituixCAD opens exported files without warnings" needs VituixCAD (Windows). Can you test
   an exported file there once, or should we accept this criterion as checked by format only?
-- Do you ever export with a decimal comma (German locale, e.g. `1000,5;85,2`)? Right now Atticus
-  rejects that with a clear error. Supporting it is easy, but only if the format is unambiguous (`;` separator).
 - UMIK-1 cal: only 2-column files are accepted; the header parser is based on the known
   `"Sens Factor =…dB, AGain =…dB, SERNO: …"` layout. Check against the real file.
 
-- G7 VituixCAD golden test (±0.2 dB / ±3°): needs a VituixCAD export of one network with given
-  FRD/ZMA (e.g. our `testdata/synthetic/woofer-model-w200s.zma` + a flat FRD, BW2 LP 8 Ω at
-  1 kHz). Can you produce one on a Windows machine? Until then G7 stands on the analytic tests.
+- G7 VituixCAD golden test (±0.2 dB / ±3°): the owner will do it on Windows (first time using
+  VituixCAD). A step-by-step guide goes in `docs/vituixcad-golden.md`.
 
-**Parts (affects snapping and BOM):**
-- Which shop or brand will you buy crossover parts from (e.g. Intertechnik air coils and MKP caps
-  via a German shop, Mundorf, Jantzen)? Right now coil DCR is a physics estimate (Brooks coil,
-  ±20 %), coils snap to E12 values and capacitors to E12. With a supplier we can use their
-  real value lists and DCR tables.
+**Parts:** supplier is soundimports.eu (owner, 2026-12-08). Next step: use their value lists and DCR
+tables for snapping instead of the E12/Brooks-coil defaults.
 
 **When the hardware arrives:**
 - UMIK-1 serial number + 0°/90° cal files → `testdata/umik1/`.
 
 **Waiting on the owner:**
-- Download Dayton's ND25FA-4 FRD/ZMA zip (approved) into `testdata/vendor/dayton/` and unzip it.
-  The agent's download was blocked by the permission classifier. Once there, the round-trip test
-  picks the files up automatically.
+- Dayton ND25FA-4 FRD/ZMA: `testdata/vendor/dayton/ND25FA-4_data.zip` is Dayton's bot-protection
+  HTML page (1 KB), not the zip. Download it in a browser, unzip into that folder, and delete the
+  HTML file. It is not committed.
 - Terminal type on the cabinets (SPEAKER.md §2).
 - Mic stand still to buy; measurement setup (indoors, mid-room, 1 m) to be confirmed before Phase 5.
