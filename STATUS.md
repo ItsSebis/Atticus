@@ -1,9 +1,10 @@
 # STATUS
 
-**Phase:** everything that can be built without hardware is in `main`: Phases 0–2, 6 (maths),
-7, 8; Phases 3–5 written and tested against simulated data and imported files. What is left
-needs the hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1 calibration
-(G3), real driver measurements, the S-92 design, then Phase 9 (verify, polish, bundle).
+**Phase:** in `main`: Phases 0–2, 6 (maths), 7, 8; Phases 3–5 written and tested against
+simulated data and imported files; screens for steps 1–4. Still possible without hardware:
+the Verify screen (G9) on an imported measurement, and parts of Phase 9 (explanations, app
+bundle). Needs hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1
+calibration (G3), real driver measurements and the S-92 design.
 
 ## Last done (2026-12-08)
 - Prepare screen (UI.md §5 ③): near-field and far-field import (or the far-field straight from a
