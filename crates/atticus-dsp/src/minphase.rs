@@ -65,8 +65,8 @@ impl Default for MinPhaseOptions {
 }
 
 /// Minimum-phase version of `resp` (any increasing grid): same magnitude, min-phase phase.
-/// The magnitude is extended flat beyond the measured range: an approximation whose phase
-/// error grows near the ends of the data.
+/// Beyond the measured range the magnitude continues with the slope of the outermost third
+/// of an octave if it is a roll-off, otherwise flat. Still an approximation near the ends.
 pub fn min_phase(resp: &FreqResponse, opts: &MinPhaseOptions) -> Result<FreqResponse, DspError> {
     let n = resp.freqs.len();
     if n < 2 || resp.values.len() != n {
@@ -82,13 +82,30 @@ pub fn min_phase(resp: &FreqResponse, opts: &MinPhaseOptions) -> Result<FreqResp
     let logf: Vec<f64> = resp.freqs.iter().map(|f| f.ln()).collect();
     let bins = opts.n_fft / 2 + 1;
     let df = opts.sample_rate_hz / opts.n_fft as f64;
+    // Slopes (dB/octave) over the outermost third of an octave at each end, used to continue
+    // the magnitude beyond the data: a roll-off keeps rolling off, anything else stays flat.
+    let third = 2f64.powf(1.0 / 3.0);
+    let lo_i = resp
+        .freqs
+        .partition_point(|&f| f < resp.freqs[0] * third)
+        .clamp(1, n - 1);
+    let hi_i = resp
+        .freqs
+        .partition_point(|&f| f <= resp.freqs[n - 1] / third)
+        .clamp(1, n - 1)
+        - 1;
+    let slope =
+        |a: usize, b: usize| (mag_db[b] - mag_db[a]) / (resp.freqs[b] / resp.freqs[a]).log2();
+    let lo_slope = slope(0, lo_i).max(0.0);
+    let hi_slope = slope(hi_i, n - 1).min(0.0);
     let uniform: Vec<f64> = (0..bins)
         .map(|k| {
-            let f = k as f64 * df;
+            // DC takes the value of the first bin (log2(0) is undefined).
+            let f = k.max(1) as f64 * df;
             let db = if f <= resp.freqs[0] {
-                mag_db[0]
+                mag_db[0] + lo_slope * (f / resp.freqs[0]).log2()
             } else if f >= resp.freqs[n - 1] {
-                mag_db[n - 1]
+                mag_db[n - 1] + hi_slope * (f / resp.freqs[n - 1]).log2()
             } else {
                 let i = resp.freqs.partition_point(|&x| x <= f) - 1;
                 let t = (f.ln() - logf[i]) / (logf[i + 1] - logf[i]);
@@ -181,6 +198,36 @@ mod tests {
         let mp = min_phase_uniform(&mag).unwrap();
         for (k, v) in mp.iter().enumerate().take(n / 2).skip(1) {
             assert_abs_diff_eq!(v.arg(), h(k).arg(), epsilon = 1e-6);
+        }
+    }
+
+    #[test]
+    fn roll_off_below_the_data_is_continued() {
+        // 2nd-order high-pass at 40 Hz, data only from 10 Hz: with a flat extension the phase
+        // at 20 Hz was ~38° off; continuing the edge slope gets it within 3° (just above 10 Hz
+        // the slope is still a bit under its 12 dB/oct asymptote, hence 2.5° at 20 Hz).
+        let hp = |f: f64| {
+            let s = Complex64::new(0.0, f / 40.0);
+            s * s / (s * s + std::f64::consts::SQRT_2 * s + 1.0)
+        };
+        let freqs = crate::types::log_grid(10.0, 20_000.0, 48);
+        let resp = FreqResponse {
+            values: freqs.iter().map(|&f| hp(f)).collect(),
+            freqs,
+        };
+        let mp = min_phase(
+            &resp,
+            &MinPhaseOptions {
+                n_fft: 1 << 17,
+                sample_rate_hz: 96_000.0,
+            },
+        )
+        .unwrap();
+        for (f, v) in mp.freqs.iter().zip(&mp.values) {
+            if (20.0..=15_000.0).contains(f) {
+                let d = (v / hp(*f)).arg().to_degrees().abs();
+                assert!(d < 3.0, "{f} Hz: {d}°");
+            }
         }
     }
 
