@@ -1,10 +1,15 @@
 # STATUS
 
 **Phase:** Phase 8 done as far as possible without real drivers (branch `phase-8-finish`, stacked on
-`phase-8-ui` → `phase-8` → `phase-7` → `phase-2` → `phase-1` → `phase-0`). Next: hardware-free maths of
-Phases 4 and 6. Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. 
+`phase-8-ui` → `phase-8` → `phase-7` → `phase-2` → `phase-1` → `phase-0`). Phase 4 maths done (branch
+`phase-4-math`); next: Phase 6 maths. Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. 
 
 ## Last done (2026-12-08)
+- Phase 4 maths (`atticus-measure`): T/S fit of complex impedance (Re, Le or Le + L2‖R2, Fs,
+  Qms, Qes) by classic estimate + Nelder–Mead on the complex log error; added mass, single
+  and dual (Mms, Cms, Vas); BL; Zobel suggestion. Synthetic W 200 S curves come back within
+  1 %, and within 3 % with 1 % noise. Real Dayton ND25FA-4 curve vs DATS's own export: Fs
+  −0.7 %, Re +0.1 %, Qes +1.3 %, Qts −4.4 %. Nelder–Mead moved to `atticus-dsp` (shared).
 - Snapping with re-optimisation (`snap_and_reoptimise`): snaps one part at a time and
   re-tunes the rest. Dayton 3-way test: plain snap 4.06 dB → 3.22 dB. Default on in the UI.
 - Designs: Open/Save (`designs/*.json`, driver paths relative to the design file);
@@ -71,7 +76,6 @@ Phases 4 and 6. Phase 7 lacks only the VituixCAD comparison. Working human-on-th
 ## Next
 - Phase 8 exit also needs "a first full S-92 crossover design in the project": that waits
   for measured drivers.
-- Phase 4 maths without hardware: T/S fitting on synthetic impedance (±1 %, with noise ±3 %).
 - Phase 6 maths: baffle-step model, near-field scaling and merge. Then the hardware-free maths of Phase 4
   (T/S fitting on synthetic impedance) and Phase 6 (baffle step, near-field merge).
 
@@ -103,6 +107,12 @@ Phases 4 and 6. Phase 7 lacks only the VituixCAD comparison. Working human-on-th
 Mundorf L71/L100, Dayton LW18, Mundorf BH100 (ferrite); Jantzen Cross Cap, Dayton DMPC,
 Audyn Q4, Jantzen EleCap; Intertechnik MOX10/WAX10, Dayton DNR. `CatalogRules` snaps to them.
 Prices and stock change: refresh the file before ordering.
+
+**T/S accuracy (check when the DATS arrives):**
+- On Dayton's tweeter curve, Atticus' Qts is 4.4 % below DATS's (G4 asks 3 %, for a woofer).
+  Tweeter Q values are poorly conditioned (peak only 1.67 × Re; ±10 % with the fitting band).
+  DATS's export lists Kr/Xr/Ki/Xi, i.e. probably the Wright inductance model, whose exact
+  form I could not verify. The real G4 check is the W 200 S in DATS vs. Atticus.
 
 **When the hardware arrives:**
 - UMIK-1 serial number + 0°/90° cal files → `testdata/umik1/`.
