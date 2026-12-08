@@ -63,7 +63,10 @@ impl PrepareUi {
         ui.label("Merge the woofer's near-field measurement (good at low frequencies) with the gated far-field one (good above the gate limit).");
         ui.add_space(8.0);
 
-        ui.strong("Near-field (mic ≈ 5 mm from the dust cap)");
+        ui.horizontal(|ui| {
+            ui.strong("Near-field (mic ≈ 5 mm from the dust cap)");
+            crate::explain::help(ui, "nearfield");
+        });
         ui.horizontal(|ui| {
             if ui.button("Import FRD…").clicked()
                 && let Some(p) = rfd::FileDialog::new()
@@ -121,7 +124,11 @@ impl PrepareUi {
         }
 
         ui.add_space(8.0);
-        ui.strong("Merge");
+        ui.horizontal(|ui| {
+            ui.strong("Merge");
+            crate::explain::help(ui, "merge");
+            crate::explain::help(ui, "baffle");
+        });
         let s = &mut self.state;
         let before = (
             s.merge_hz,

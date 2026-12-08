@@ -6,6 +6,7 @@ mod crossover;
 mod crossover_ui;
 mod drivers;
 mod drivers_ui;
+mod explain;
 mod impedance;
 mod impedance_ui;
 mod prepare;
@@ -58,6 +59,8 @@ fn main() -> eframe::Result {
             let app = app.with_merge_inputs(flag("--near"), flag("--far"));
             // `--measured <file>`: built-speaker measurement for the Verify step.
             let app = app.with_verify_measurement(flag("--measured"));
+            let app = app.with_explanation(flag("--explain"));
+            let app = app.with_design(flag("--design"));
             Ok(Box::new(app))
         }),
     )

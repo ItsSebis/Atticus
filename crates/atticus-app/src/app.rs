@@ -21,6 +21,8 @@ pub struct AtticusApp {
     impedance: ImpedanceUi,
     prepare: PrepareUi,
     verify: VerifyUi,
+    /// `--explain key`: explanation to open on the first frame.
+    pending_explain: Option<String>,
 }
 
 impl AtticusApp {
@@ -29,6 +31,19 @@ impl AtticusApp {
             step,
             ..Self::default()
         }
+    }
+
+    /// Open a crossover design at startup (`--design file.json`).
+    pub fn with_design(mut self, file: Option<String>) -> Self {
+        if let Some(f) = file {
+            self.crossover.open_design_file(std::path::Path::new(&f));
+        }
+        self
+    }
+
+    pub fn with_explanation(mut self, key: Option<String>) -> Self {
+        self.pending_explain = key;
+        self
     }
 
     /// Load a built-speaker measurement into the Verify step (`--measured`).
@@ -121,6 +136,29 @@ impl eframe::App for AtticusApp {
                 });
             });
         });
+
+        // Explanation side panel (UI.md §7): opened by a "?" anywhere, never a pop-up.
+        let ctx = ui.ctx().clone();
+        if let Some(k) = self.pending_explain.take() {
+            crate::explain::open(&ctx, &k);
+        }
+        if let Some((title, text)) = crate::explain::current(&ctx).and_then(crate::explain::topic) {
+            egui::Panel::right("explain")
+                .resizable(true)
+                .default_size(260.0)
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.heading(title);
+                        if ui.small_button("×").clicked() {
+                            crate::explain::close(&ctx);
+                        }
+                    });
+                    ui.add_space(6.0);
+                    ui.label(text);
+                    ui.add_space(10.0);
+                    ui.weak("More in docs/measuring.md.");
+                });
+        }
 
         egui::Panel::left("step_panel")
             .resizable(true)

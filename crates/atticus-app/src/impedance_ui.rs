@@ -103,9 +103,10 @@ impl ImpedanceUi {
             }
 
             ui.add_space(8.0);
-            ui.strong("Added mass (for Mms, Vas, BL)").on_hover_text(
-                "Stick a known mass (e.g. coins) to the cone, measure again and enter the new resonance. Mass and cone area give Mms and Vas.",
-            );
+            ui.horizontal(|ui| {
+                ui.strong("Added mass (for Mms, Vas, BL)");
+                crate::explain::help(ui, "addedmass");
+            });
             if let Some(d) = self.state.current_mut() {
                 egui::Grid::new("added").num_columns(2).show(ui, |ui| {
                     ui.label("Mass");
@@ -148,7 +149,10 @@ impl ImpedanceUi {
             }
             if let Some((r, c)) = self.state.zobel() {
                 ui.add_space(8.0);
-                ui.strong("Zobel suggestion");
+                ui.horizontal(|ui| {
+                    ui.strong("Zobel suggestion");
+                    crate::explain::help(ui, "zobel");
+                });
                 ui.label(format!(
                     "R = {r:.1} Ω in series with C = {c:.1} µF, across the driver."
                 ))
@@ -245,6 +249,7 @@ impl ImpedanceUi {
     fn table(&self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             ui.strong(format!("T/S parameters: {}", role_title(self.state.role())));
+            crate::explain::help(ui, "ts");
             if let Some(Ok(f)) = self.state.current().map(|d| &d.fit) {
                 ui.weak(format!("(model fits within {:.2} dB rms)", f.rms_error_db));
             }

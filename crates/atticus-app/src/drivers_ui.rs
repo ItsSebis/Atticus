@@ -258,10 +258,13 @@ impl DriversUi {
         if ui.small_button("Refresh devices").clicked() {
             self.refresh_devices();
         }
-        ui.label(
-            RichText::new("Left channel → tweeter (timing reference, with protection capacitor). Right channel → driver under test.")
-                .small(),
-        );
+        ui.horizontal_wrapped(|ui| {
+            ui.label(
+                RichText::new("Left channel → tweeter (timing reference, with protection capacitor). Right channel → driver under test.")
+                    .small(),
+            );
+            crate::explain::help(ui, "timing");
+        });
 
         ui.add_space(8.0);
         ui.horizontal(|ui| {
@@ -368,7 +371,10 @@ impl DriversUi {
             .num_columns(4)
             .spacing([16.0, 6.0])
             .show(ui, |ui| {
-                ui.strong("Driver");
+                ui.horizontal(|ui| {
+                    ui.strong("Driver");
+                    crate::explain::help(ui, "drift");
+                });
                 ui.strong("Left");
                 ui.strong("Right");
                 ui.end_row();
@@ -462,6 +468,7 @@ impl DriversUi {
             ));
             ui.separator();
             ui.label("Gate");
+            crate::explain::help(ui, "gate");
             ui.add(
                 egui::DragValue::new(&mut gate.start_ms)
                     .range(-20.0..=0.0)

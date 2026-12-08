@@ -2,10 +2,18 @@
 
 **Phase:** in `main`: Phases 0–2, 6 (maths), 7, 8; Phases 3–5 written and tested against
 simulated data and imported files; screens for all five steps. Still possible without hardware: parts of Phase 9
-(explanations, first-run checklist, app bundle, docs/measuring.md). Needs hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1
+(first-run checklist, app bundle, docs/measuring.md). Needs hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1
 calibration (G3), real driver measurements and the S-92 design.
 
 ## Last done (2026-12-08)
+- In-app explanations (UI.md §7): 14 short topics (gating, timing reference, drift, near-field,
+  merge, baffle step, minimum phase, T/S, added mass, Zobel, LR4, acoustic offset, snapping,
+  smoothing) behind "?" buttons on every screen, shown in a right side panel. A test checks every
+  key used in the UI exists and every text stays short.
+- Crossover: acoustic offset (µs) per path is now editable; part rows wrap inside their column
+  (they spilled into the next column); "×" instead of "✕" (missing glyph in egui's font).
+- Dev flags: `--design file.json`, `--explain key` (besides `--step`, `--demo-capture`, `--zma`,
+  `--near`/`--far`, `--measured`).
 - Verify screen (UI.md §5 ⑤, G9): Measure built speaker (speaker on the left channel; uses the
   Drivers devices, simulation works) or import an FRD, per cabinet; measured vs simulated
   (1/6 oct, 50 dB window), difference curve with ±1.5 dB lines and the 200 Hz–15 kHz band,

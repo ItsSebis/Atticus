@@ -371,6 +371,32 @@ impl CrossoverUi {
         });
     }
 
+    /// Open a design file (also used by `--design` at startup).
+    pub fn open_design_file(&mut self, path: &FsPath) {
+        let dir = path.parent().map(FsPath::to_path_buf).unwrap_or_default();
+        let loaded = std::fs::read_to_string(path)
+            .map_err(|e| e.to_string())
+            .and_then(|t| Design::from_json(&t).map_err(|e| e.to_string()));
+        match loaded {
+            Ok(d) => {
+                let (state, problems) = CrossoverState::from_design(&d, &dir);
+                self.state = state;
+                self.before = None;
+                self.invalidate();
+                self.message = Some(if problems.is_empty() {
+                    format!("Opened {}", file_name(path))
+                } else {
+                    format!(
+                        "Opened {} with problems: {}",
+                        file_name(path),
+                        problems.join("; ")
+                    )
+                });
+            }
+            Err(e) => self.message = Some(format!("Could not open {}: {e}", file_name(path))),
+        }
+    }
+
     fn open_design(&mut self) {
         let Some(path) = rfd::FileDialog::new()
             .add_filter("Atticus design", &["json"])
@@ -474,7 +500,10 @@ impl CrossoverUi {
         ui.label("Design the passive crossover. Edit parts below the plots, then optimise and snap to real parts.");
         ui.add_space(8.0);
 
-        ui.strong("Target");
+        ui.horizontal(|ui| {
+            ui.strong("Target");
+            crate::explain::help(ui, "lr4");
+        });
         let t = &mut self.state.target;
         let mut changed = false;
         egui::Grid::new("target").num_columns(2).show(ui, |ui| {
@@ -573,7 +602,10 @@ impl CrossoverUi {
         }
 
         ui.add_space(12.0);
-        ui.strong("Snap to real parts (soundimports.eu)");
+        ui.horizontal(|ui| {
+            ui.strong("Snap to real parts (soundimports.eu)");
+            crate::explain::help(ui, "snap");
+        });
         if let Some(cat) = &self.catalog {
             for (label, kind, sel) in [
                 ("Coils", PartKind::Inductor, &mut self.inductors),
@@ -661,6 +693,7 @@ impl CrossoverUi {
             ui.selectable_value(&mut self.top, TopPlot::Phase, "Phase");
             ui.selectable_value(&mut self.top, TopPlot::GroupDelay, "Group delay");
             ui.separator();
+            crate::explain::help(ui, "smoothing");
             egui::ComboBox::from_label("Smoothing")
                 .selected_text(if self.smoothing == 0 {
                     "none".to_string()
@@ -795,6 +828,24 @@ impl CrossoverUi {
                             s.invalidate();
                         }));
                     }
+                    // Acoustic offset in µs (positive = this driver's sound arrives later).
+                    let mut us = path.delay_s * 1e6;
+                    if ui
+                        .add(
+                            egui::DragValue::new(&mut us)
+                                .range(-2000.0..=2000.0)
+                                .speed(1.0)
+                                .suffix(" µs"),
+                        )
+                        .on_hover_text("Acoustic offset: extra delay for this driver")
+                        .changed()
+                    {
+                        action = Some(Box::new(move |s: &mut Self| {
+                            s.state.paths[pi].delay_s = us * 1e-6;
+                            s.invalidate();
+                        }));
+                    }
+                    crate::explain::help(ui, "offset");
                 });
                 col.horizontal(|ui| {
                     let name =
@@ -822,7 +873,8 @@ impl CrossoverUi {
                     .show(col, |ui| {
                         ui.weak("from amplifier ↓");
                         for (ei, part) in path.parts.iter().enumerate() {
-                            ui.horizontal(|ui| {
+                            // Wraps inside the column instead of spilling into the next one.
+                            ui.horizontal_wrapped(|ui| {
                                 ui.label(element_name(&part.element));
                                 for (field, label, unit, factor) in editable_fields(&part.element) {
                                     let Some(si) = part.element.value(field) else {
@@ -880,7 +932,7 @@ impl CrossoverUi {
                                         s.invalidate();
                                     }));
                                 }
-                                if ui.small_button("✕").clicked() {
+                                if ui.small_button("×").clicked() {
                                     action = Some(Box::new(move |s: &mut Self| {
                                         s.state.remove_part(pi, ei);
                                         s.invalidate();
