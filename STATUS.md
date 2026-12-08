@@ -1,9 +1,14 @@
 # STATUS
 
-**Phase:** Phase 7 done except the VituixCAD comparison (branch `phase-7`, stacked on
-`phase-2` → `phase-1` → `phase-0`). Working human-on-the-loop in PLAN.md's recommended order. Phase 0's "CI green" is still unverified: no GitHub remote yet.
+**Phase:** Phase 8 in progress: simulator side done, UI next (branch `phase-8`, stacked on
+`phase-7` → `phase-2` → `phase-1` → `phase-0`). Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. Phase 0's "CI green" is still unverified: no GitHub remote yet.
 
 ## Last done (2026-12-08)
+- Phase 8, simulator side: targets (BW1–4, LR2/LR4, level and tilt), Nelder–Mead optimiser on
+  log values with restarts, cancel and progress, locked parameters and bounds, a min-|Z|
+  penalty, and coil DCR tied to L via wire diameter. G8 test: a perturbed LR4 2-way converges
+  to < 0.5 dB in ≈ 0.1 s. E6/E12/E24 snapping (`SnapRules`), Brooks-coil DCR estimate,
+  `designs/*.json` format (`Design`) and BOM export (CSV + Markdown).
 - Phase 7: `atticus-xover`. Elements (R, L with DCR, C, series and shunt; L-pad, Zobel,
   series and shunt notch), polarity, acoustic offset (delay, with an mm helper), driver models
   from FRD+ZMA. Each path is solved as an ABCD ladder (ADR 003, not nodal LU: v1 has no
@@ -46,8 +51,9 @@
 
 ## Next
 - Push to a GitHub remote and confirm CI is green (Phase 0 exit criterion), then merge `phase-0`.
-- Phase 8, simulator side first: optimiser (Nelder–Mead), part snapping (E12/E24, coils with
-  DCR), BOM export. Then the crossover UI. Phases 3–5 wait for hardware.
+- Phase 8 UI: three-column crossover editor (UI.md §5 ④), live plots, Optimise and Snap with
+  a before/after overlay, BOM and schematic export. Then the hardware-free maths of Phase 4
+  (T/S fitting on synthetic impedance) and Phase 6 (baffle step, near-field merge).
 
 ## Open questions for the human
 **Ask when the new drivers arrive:**
@@ -74,6 +80,12 @@
 - G7 VituixCAD golden test (±0.2 dB / ±3°): needs a VituixCAD export of one network with given
   FRD/ZMA (e.g. our `testdata/synthetic/woofer-model-w200s.zma` + a flat FRD, BW2 LP 8 Ω at
   1 kHz). Can you produce one on a Windows machine? Until then G7 stands on the analytic tests.
+
+**Parts (affects snapping and BOM):**
+- Which shop or brand will you buy crossover parts from (e.g. Intertechnik air coils and MKP caps
+  via a German shop, Mundorf, Jantzen)? Right now coil DCR is a physics estimate (Brooks coil,
+  ±20 %), coils snap to E12 values and capacitors to E12. With a supplier we can use their
+  real value lists and DCR tables.
 
 **When the hardware arrives:**
 - UMIK-1 serial number + 0°/90° cal files → `testdata/umik1/`.
