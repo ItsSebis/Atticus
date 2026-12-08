@@ -8,6 +8,8 @@ mod drivers;
 mod drivers_ui;
 mod impedance;
 mod impedance_ui;
+mod prepare;
+mod prepare_ui;
 mod workflow;
 
 /// `--step N` (1–5) opens that workflow step directly.
@@ -49,6 +51,9 @@ fn main() -> eframe::Result {
                 Some((role, file)) => app.with_zma(role, file),
                 None => app,
             };
+            // `--near <file>` / `--far <file>`: load FRDs into the Prepare step at startup.
+            let flag = |name: &str| args.windows(2).find(|w| w[0] == name).map(|w| w[1].clone());
+            let app = app.with_merge_inputs(flag("--near"), flag("--far"));
             Ok(Box::new(app))
         }),
     )

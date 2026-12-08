@@ -1,9 +1,17 @@
 # STATUS
 
-**Phase:** Phase 3 written and tested against a simulated device (merged into `main`). Its exit criterion (G1 on real hardware, G5 on a bench) needs the UMIK-1.
-Hardware-free work left: the Prepare screen (near/far merge) on imported files.
+**Phase:** everything that can be built without hardware is in `main`: Phases 0–2, 6 (maths),
+7, 8; Phases 3–5 written and tested against simulated data and imported files. What is left
+needs the hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1 calibration
+(G3), real driver measurements, the S-92 design, then Phase 9 (verify, polish, bundle).
 
 ## Last done (2026-12-08)
+- Prepare screen (UI.md §5 ③): near-field and far-field import (or the far-field straight from a
+  Drivers capture), merge frequency (click the plot to move it), crossfade, Sd, distance,
+  baffle step on/off, overlay of far-field, scaled near-field and merged response, baffle-step
+  preview, level match and flight delay readout, **Accept merged response** → Use in
+  crossover / Export FRD. `--near file --far file` load inputs at startup.
+  `FreqResponse::interpolate_extended` moved into atticus-dsp (shared with xover).
 - Impedance screen (UI.md §5 ①): Woofer/Mid/Tweeter selector, Import ZMA (Measure impedance
   is shown but disabled until the DATS procedure exists), Le or Le + L2‖R2 model, |Z| and
   phase with the fitted model dashed, T/S table with datasheet (SPEAKER.md) vs measured and

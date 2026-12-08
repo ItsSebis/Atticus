@@ -6,6 +6,7 @@ use eframe::egui;
 use crate::crossover_ui::CrossoverUi;
 use crate::drivers_ui::{DriversEvent, DriversUi};
 use crate::impedance_ui::ImpedanceUi;
+use crate::prepare_ui::{PrepareEvent, PrepareUi};
 use crate::workflow::Step;
 
 /// Default output level (CLAUDE.md safety rule: never raise the default).
@@ -17,6 +18,7 @@ pub struct AtticusApp {
     crossover: CrossoverUi,
     drivers: DriversUi,
     impedance: ImpedanceUi,
+    prepare: PrepareUi,
 }
 
 impl AtticusApp {
@@ -25,6 +27,17 @@ impl AtticusApp {
             step,
             ..Self::default()
         }
+    }
+
+    /// Load near-/far-field FRDs into the Prepare step (`--near`, `--far`).
+    pub fn with_merge_inputs(mut self, near: Option<String>, far: Option<String>) -> Self {
+        if let Some(n) = near {
+            self.prepare.load(std::path::PathBuf::from(n), true);
+        }
+        if let Some(f) = far {
+            self.prepare.load(std::path::PathBuf::from(f), false);
+        }
+        self
     }
 
     /// Load an impedance file for a driver role at startup (`--zma role:file`).
@@ -107,6 +120,16 @@ impl eframe::App for AtticusApp {
                     egui::ScrollArea::vertical().show(ui, |ui| self.drivers.step_panel(ui));
                 } else if self.step == Step::Impedance {
                     egui::ScrollArea::vertical().show(ui, |ui| self.impedance.step_panel(ui));
+                } else if self.step == Step::Prepare {
+                    let drivers = &self.drivers.state;
+                    let prepare = &mut self.prepare;
+                    let mut event = None;
+                    egui::ScrollArea::vertical()
+                        .show(ui, |ui| event = prepare.step_panel(ui, drivers));
+                    if let Some(PrepareEvent::UseInCrossover { label, frd }) = event {
+                        self.crossover
+                            .use_measured(atticus_io::DriverRole::Woofer, &label, frd);
+                    }
                 } else {
                     ui.weak("Not implemented yet.");
                 }
@@ -116,6 +139,8 @@ impl eframe::App for AtticusApp {
             egui::CentralPanel::default().show(ui, |ui| self.crossover.main_area(ui));
         } else if self.step == Step::Impedance {
             egui::CentralPanel::default().show(ui, |ui| self.impedance.main_area(ui));
+        } else if self.step == Step::Prepare {
+            egui::CentralPanel::default().show(ui, |ui| self.prepare.main_area(ui));
         } else if self.step == Step::Drivers {
             let mut event = None;
             egui::CentralPanel::default().show(ui, |ui| event = self.drivers.main_area(ui));
