@@ -1,6 +1,8 @@
 //! Atticus: measure drivers and design a passive 3-way crossover for the Kenwood S-92 rebuild.
 
 mod app;
+#[allow(dead_code)] // wired into the Drivers step next
+mod capture;
 mod crossover;
 mod crossover_ui;
 mod workflow;
