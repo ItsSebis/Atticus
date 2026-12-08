@@ -2,10 +2,15 @@
 
 **Phase:** in `main`: Phases 0–2, 6 (maths), 7, 8; Phases 3–5 written and tested against
 simulated data and imported files; screens for all five steps. Still possible without hardware: parts of Phase 9
-(first-run checklist, saving captures into the project folder). Needs hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1
+(first-run checklist). Needs hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1
 calibration (G3), real driver measurements and the S-92 design.
 
 ## Last done (2026-12-08)
+- Project folder (G10): Open… / Save (⌘S) / Save as… in the top bar, `--project dir` at startup.
+  Saves captured IRs as WAV with their timing data (new optional `capture` table per measurement
+  in project.toml, still format 1), gated FRDs, impedance ZMAs (filed under the left cabinet:
+  impedance belongs to the driver), the merged woofer FRD, and designs/crossover.json with all
+  its driver data copied into designs/data/ (self-contained). Round-trip tested.
 - docs/measuring.md (user guide: safety, room, mic, wiring, the five steps, near-field,
   troubleshooting) and docs/dats-v3.md (discovery procedure, no findings yet).
 - Tweeter protection capacitor: enter its value in the Drivers step, and its effect

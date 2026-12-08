@@ -11,6 +11,7 @@ mod impedance;
 mod impedance_ui;
 mod prepare;
 mod prepare_ui;
+mod project;
 mod verify;
 mod verify_ui;
 mod workflow;
@@ -61,6 +62,10 @@ fn main() -> eframe::Result {
             let app = app.with_verify_measurement(flag("--measured"));
             let app = app.with_explanation(flag("--explain"));
             let app = app.with_design(flag("--design"));
+            let app = match flag("--project") {
+                Some(dir) => app.with_project(std::path::PathBuf::from(dir)),
+                None => app,
+            };
             Ok(Box::new(app))
         }),
     )

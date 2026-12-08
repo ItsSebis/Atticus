@@ -146,6 +146,13 @@ pub(crate) fn freq_label(mark: GridMark, _range: &std::ops::RangeInclusive<f64>)
 }
 
 impl CrossoverUi {
+    /// Replace the whole editor state (opening a project).
+    pub fn replace_state(&mut self, state: CrossoverState) {
+        self.state = state;
+        self.before = None;
+        self.invalidate();
+    }
+
     /// Put a measured response from the Drivers step into the matching path.
     pub fn use_measured(&mut self, role: atticus_io::DriverRole, label: &str, frd: Frd) {
         if let Some(p) = self.state.paths.iter_mut().find(|p| p.role == role) {

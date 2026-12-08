@@ -23,13 +23,81 @@ pub struct AtticusApp {
     verify: VerifyUi,
     /// `--explain key`: explanation to open on the first frame.
     pending_explain: Option<String>,
+    /// Project folder and name (G10). `None` until saved or opened.
+    project_dir: Option<std::path::PathBuf>,
+    /// Name from project.toml; empty = the default.
+    project_name: String,
+    project_message: Option<String>,
 }
+
+const PROJECT_NAME: &str = "S-92";
 
 impl AtticusApp {
     pub fn starting_at(step: Step) -> Self {
         Self {
             step,
             ..Self::default()
+        }
+    }
+
+    /// Open a project folder at startup (`--project dir`).
+    pub fn with_project(mut self, dir: std::path::PathBuf) -> Self {
+        self.open_project(dir);
+        self
+    }
+
+    fn save_project(&mut self, ask: bool) {
+        let dir = match (&self.project_dir, ask) {
+            (Some(d), false) => d.clone(),
+            _ => match rfd::FileDialog::new()
+                .set_title("Save project folder")
+                .pick_folder()
+            {
+                Some(d) => d,
+                None => return,
+            },
+        };
+        let snap = crate::project::Snapshot {
+            drivers: &self.drivers.state,
+            impedance: &self.impedance.state,
+            merged_woofer: self.prepare.state.accepted.as_ref(),
+            crossover: &self.crossover.state,
+        };
+        let name = if self.project_name.is_empty() {
+            PROJECT_NAME.to_string()
+        } else {
+            self.project_name.clone()
+        };
+        self.project_message = Some(match crate::project::save(&dir, &name, &snap) {
+            Ok(()) => {
+                self.project_dir = Some(dir.clone());
+                format!("Saved to {}", dir.display())
+            }
+            Err(e) => format!("Could not save: {e}"),
+        });
+    }
+
+    fn open_project(&mut self, dir: std::path::PathBuf) {
+        match crate::project::load(&dir) {
+            Ok(l) => {
+                self.drivers.state.captures = l.captures;
+                for (i, path, zma) in l.impedance {
+                    self.impedance.state.selected = i;
+                    self.impedance.state.load(path, zma);
+                }
+                self.prepare.state.accepted = l.merged_woofer;
+                self.project_name = l.name;
+                if let Some(c) = l.crossover {
+                    self.crossover.replace_state(c);
+                }
+                self.project_message = Some(if l.problems.is_empty() {
+                    format!("Opened {}", dir.display())
+                } else {
+                    format!("Opened with problems: {}", l.problems.join("; "))
+                });
+                self.project_dir = Some(dir);
+            }
+            Err(e) => self.project_message = Some(format!("Could not open: {e}")),
         }
     }
 
@@ -97,6 +165,10 @@ impl AtticusApp {
             egui::Key::Num4,
             egui::Key::Num5,
         ];
+        // ⌘S saves the project.
+        if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::S)) {
+            self.save_project(false);
+        }
         ctx.input(|i| {
             if !i.modifiers.command {
                 return;
@@ -119,7 +191,33 @@ impl eframe::App for AtticusApp {
 
         egui::Panel::top("steps").show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.strong("Project: S-92");
+                let base = if self.project_name.is_empty() {
+                    PROJECT_NAME
+                } else {
+                    &self.project_name
+                };
+                let name = if self.project_dir.is_some() {
+                    base.to_string()
+                } else {
+                    format!("{base} (not saved)")
+                };
+                ui.strong(format!("Project: {name}"));
+                if ui.small_button("Open…").clicked()
+                    && let Some(d) = rfd::FileDialog::new()
+                        .set_title("Open project folder")
+                        .pick_folder()
+                {
+                    self.open_project(d);
+                }
+                if ui.small_button("Save").on_hover_text("⌘S").clicked() {
+                    self.save_project(false);
+                }
+                if ui.small_button("Save as…").clicked() {
+                    self.save_project(true);
+                }
+                if let Some(m) = &self.project_message {
+                    ui.weak(m);
+                }
                 ui.separator();
                 for step in Step::ALL {
                     let label = format!("{} {}", step.number(), step.title());
