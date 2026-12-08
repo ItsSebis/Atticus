@@ -1,8 +1,19 @@
 # STATUS
 
-**Phase:** Phase 0 done locally (branch `phase-0`). CI not verified yet: the repo has no GitHub remote.
+**Phase:** Phase 1 done on fixtures (branch `phase-1`, based on `phase-0`). Phase 0's "CI green" is still
+unverified: no GitHub remote yet.
 
 ## Last done (2026-12-08)
+- Phase 1: `atticus-io` reads and writes FRD/ZMA (lossless round trip via shortest float
+  formatting), UMIK-1 cal files, WAV (int 16/24/32 in, float32 out) and the project folder
+  (`project.toml` + `cabinets/{left,right}/measurements/` + `designs/`, ADR 001). Accepted
+  separators: whitespace, `,` or `;`. Comment lines: `*`, `#`, `"`. Handles a BOM and CRLF.
+  Uncommented header lines before the data are skipped. Decimal commas are rejected with a
+  clear message.
+- `cargo xtask gen-testdata` writes `testdata/synthetic/` (8 Ω resistor, W 200 S impedance
+  model, BW2 HP/LP 1 kHz). Tests check the analytic answers, and an xtask test fails if a
+  golden file drifts from the generator.
+- Hand-made fixtures in `testdata/fixtures/` and `testdata/umik1/`; see `testdata/README.md`.
 - Phase 0: Cargo workspace (edition 2024) with six crates, CI workflow (macos-latest: fmt, clippy,
   test), `rust-toolchain.toml`, README. `atticus-app` opens an eframe 0.38 window with the five
   step tabs (⌘1–⌘5), step panel, plot placeholder and status bar (−30 dBFS). Workflow `Step`
@@ -19,7 +30,7 @@
 
 ## Next
 - Push to a GitHub remote and confirm CI is green (Phase 0 exit criterion), then merge `phase-0`.
-- Phase 1: file formats and synthetic test data.
+- Phase 2: DSP core (sweep, deconvolution, windowing, FFT, smoothing, min-phase).
 
 ## Open questions for the human
 **Ask when the new drivers arrive:**
@@ -34,11 +45,21 @@
 - Cutout Ø of the midrange and the original tweeter opening.
 - Mid A/B: markings on the back; size of the dent in Mid B.
 
+**Format details only a real file can confirm (CLAUDE.md "stop and ask"):**
+- A real REW FRD/ZMA export (any measurement) → `testdata/fixtures/`. The current ones are hand-made.
+- G10 "VituixCAD opens exported files without warnings" needs VituixCAD (Windows). Can you test
+  an exported file there once, or should we accept this criterion as checked by format only?
+- Do you ever export with a decimal comma (German locale, e.g. `1000,5;85,2`)? Right now Atticus
+  rejects that with a clear error. Supporting it is easy, but only if the format is unambiguous (`;` separator).
+- UMIK-1 cal: only 2-column files are accepted; the header parser is based on the known
+  `"Sens Factor =…dB, AGain =…dB, SERNO: …"` layout. Check against the real file.
+
 **When the hardware arrives:**
 - UMIK-1 serial number + 0°/90° cal files → `testdata/umik1/`.
 
 **Waiting on the owner:**
-- Download Dayton's ND25FA-4 FRD/ZMA zip (approved) into `testdata/vendor/dayton/`. The agent's
-  download was blocked by the permission classifier, so the owner does it by hand.
+- Download Dayton's ND25FA-4 FRD/ZMA zip (approved) into `testdata/vendor/dayton/` and unzip it.
+  The agent's download was blocked by the permission classifier. Once there, the round-trip test
+  picks the files up automatically.
 - Terminal type on the cabinets (SPEAKER.md §2).
 - Mic stand still to buy; measurement setup (indoors, mid-room, 1 m) to be confirmed before Phase 5.

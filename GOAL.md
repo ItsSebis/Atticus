@@ -118,8 +118,8 @@ automated test where possible.
   directly from this screen.
 
 ### G10 — Project files and interoperability
-- One project folder per speaker project: `project.toml` + `measurements/*.frd|*.zma|*.wav` +
-  `designs/*.json`.
+- One project folder per speaker project: `project.toml` + `cabinets/{left,right}/measurements/*.frd|*.zma|*.wav` +
+  `designs/*.json` (see `docs/decisions/001-one-project-two-cabinets.md`).
 - Import/export FRD (freq, dB, phase) and ZMA (freq, ohm, phase) compatible with REW and
   VituixCAD; export raw impulse responses as WAV.
 - Export a crossover **parts list** (BOM) and a printable schematic (PNG/SVG/PDF).
