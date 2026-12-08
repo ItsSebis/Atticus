@@ -1,12 +1,16 @@
 # STATUS
 
 **Phase:** in `main`: Phases 0–2, 6 (maths), 7, 8; Phases 3–5 written and tested against
-simulated data and imported files; screens for steps 1–4. Still possible without hardware:
-the Verify screen (G9) on an imported measurement, and parts of Phase 9 (explanations, app
-bundle). Needs hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1
+simulated data and imported files; screens for all five steps. Still possible without hardware: parts of Phase 9
+(explanations, first-run checklist, app bundle, docs/measuring.md). Needs hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1
 calibration (G3), real driver measurements and the S-92 design.
 
 ## Last done (2026-12-08)
+- Verify screen (UI.md §5 ⑤, G9): Measure built speaker (speaker on the left channel; uses the
+  Drivers devices, simulation works) or import an FRD, per cabinet; measured vs simulated
+  (1/6 oct, 50 dB window), difference curve with ±1.5 dB lines and the 200 Hz–15 kHz band,
+  PASS/FAIL with the largest deviation and where; optional level alignment, shown as a number.
+  `--measured file` loads a measurement at startup.
 - Prepare screen (UI.md §5 ③): near-field and far-field import (or the far-field straight from a
   Drivers capture), merge frequency (click the plot to move it), crossfade, Sd, distance,
   baffle step on/off, overlay of far-field, scaled near-field and merged response, baffle-step

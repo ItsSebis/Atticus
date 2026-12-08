@@ -18,7 +18,7 @@ use crate::crossover::role_title;
 use crate::drivers::{DriversState, ROLES};
 
 /// Pseudo device id for the built-in simulation (no sound, no hardware).
-const SIMULATION: &str = "simulation";
+pub(crate) const SIMULATION: &str = "simulation";
 
 const COLORS: [Color32; 3] = [
     Color32::from_rgb(70, 130, 220),
@@ -67,7 +67,7 @@ impl Default for DriversUi {
     }
 }
 
-fn simulation_engine() -> MockDuplex {
+pub(crate) fn simulation_engine() -> MockDuplex {
     // Tweeter (reference, left) 2.90 ms from the mic, driver under test (right) 3.13 ms.
     MockDuplex {
         paths: vec![
@@ -112,6 +112,11 @@ impl DriversUi {
             .iter()
             .find(|d| d.id == id)
             .map_or_else(|| "(unplugged)".into(), |d| d.name.clone())
+    }
+
+    /// Chosen output and input device ids (either may be the simulation).
+    pub fn devices(&self) -> (String, String) {
+        (self.output.clone(), self.input.clone())
     }
 
     /// One line for the status bar.

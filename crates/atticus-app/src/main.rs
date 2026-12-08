@@ -10,6 +10,8 @@ mod impedance;
 mod impedance_ui;
 mod prepare;
 mod prepare_ui;
+mod verify;
+mod verify_ui;
 mod workflow;
 
 /// `--step N` (1–5) opens that workflow step directly.
@@ -54,6 +56,8 @@ fn main() -> eframe::Result {
             // `--near <file>` / `--far <file>`: load FRDs into the Prepare step at startup.
             let flag = |name: &str| args.windows(2).find(|w| w[0] == name).map(|w| w[1].clone());
             let app = app.with_merge_inputs(flag("--near"), flag("--far"));
+            // `--measured <file>`: built-speaker measurement for the Verify step.
+            let app = app.with_verify_measurement(flag("--measured"));
             Ok(Box::new(app))
         }),
     )

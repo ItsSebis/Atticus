@@ -7,6 +7,7 @@ use crate::crossover_ui::CrossoverUi;
 use crate::drivers_ui::{DriversEvent, DriversUi};
 use crate::impedance_ui::ImpedanceUi;
 use crate::prepare_ui::{PrepareEvent, PrepareUi};
+use crate::verify_ui::VerifyUi;
 use crate::workflow::Step;
 
 /// Default output level (CLAUDE.md safety rule: never raise the default).
@@ -19,6 +20,7 @@ pub struct AtticusApp {
     drivers: DriversUi,
     impedance: ImpedanceUi,
     prepare: PrepareUi,
+    verify: VerifyUi,
 }
 
 impl AtticusApp {
@@ -27,6 +29,19 @@ impl AtticusApp {
             step,
             ..Self::default()
         }
+    }
+
+    /// Load a built-speaker measurement into the Verify step (`--measured`).
+    pub fn with_verify_measurement(mut self, file: Option<String>) -> Self {
+        if let Some(f) = file
+            && let Ok(frd) = atticus_io::Frd::read(std::path::Path::new(&f))
+        {
+            let name = std::path::Path::new(&f)
+                .file_name()
+                .map_or(f.clone(), |n| n.to_string_lossy().into_owned());
+            self.verify.state.set_measured(name, frd);
+        }
+        self
     }
 
     /// Load near-/far-field FRDs into the Prepare step (`--near`, `--far`).
@@ -120,6 +135,13 @@ impl eframe::App for AtticusApp {
                     egui::ScrollArea::vertical().show(ui, |ui| self.drivers.step_panel(ui));
                 } else if self.step == Step::Impedance {
                     egui::ScrollArea::vertical().show(ui, |ui| self.impedance.step_panel(ui));
+                } else if self.step == Step::Verify {
+                    let sim = self.crossover.simulation();
+                    let devices = self.drivers.devices();
+                    let gate = self.drivers.state.gate;
+                    egui::ScrollArea::vertical().show(ui, |ui| {
+                        self.verify.step_panel(ui, devices, gate, sim.as_ref())
+                    });
                 } else if self.step == Step::Prepare {
                     let drivers = &self.drivers.state;
                     let prepare = &mut self.prepare;
@@ -141,6 +163,9 @@ impl eframe::App for AtticusApp {
             egui::CentralPanel::default().show(ui, |ui| self.impedance.main_area(ui));
         } else if self.step == Step::Prepare {
             egui::CentralPanel::default().show(ui, |ui| self.prepare.main_area(ui));
+        } else if self.step == Step::Verify {
+            let sim = self.crossover.simulation();
+            egui::CentralPanel::default().show(ui, |ui| self.verify.main_area(ui, sim.as_ref()));
         } else if self.step == Step::Drivers {
             let mut event = None;
             egui::CentralPanel::default().show(ui, |ui| event = self.drivers.main_area(ui));

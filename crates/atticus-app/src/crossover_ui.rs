@@ -158,6 +158,12 @@ impl CrossoverUi {
         self.dirty = true;
     }
 
+    /// The current simulation (re-run if anything changed).
+    pub fn simulation(&mut self) -> Option<SimResult> {
+        self.resimulate();
+        self.sim.clone()
+    }
+
     fn resimulate(&mut self) {
         if !self.dirty {
             return;
