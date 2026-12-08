@@ -1,10 +1,17 @@
 # STATUS
 
-**Phase:** Phase 2 done (branch `phase-2`, stacked on `phase-1` and `phase-0`). Working
-human-on-the-loop: phases continue in PLAN.md's recommended order (next: 7, the crossover
-simulator). Phase 0's "CI green" is still unverified: no GitHub remote yet.
+**Phase:** Phase 7 done except the VituixCAD comparison (branch `phase-7`, stacked on
+`phase-2` → `phase-1` → `phase-0`). Working human-on-the-loop in PLAN.md's recommended order. Phase 0's "CI green" is still unverified: no GitHub remote yet.
 
 ## Last done (2026-12-08)
+- Phase 7: `atticus-xover`. Elements (R, L with DCR, C, series and shunt; L-pad, Zobel,
+  series and shunt notch), polarity, acoustic offset (delay, with an mm helper), driver models
+  from FRD+ZMA. Each path is solved as an ABCD ladder (ADR 003, not nodal LU: v1 has no
+  free-form wiring). Outputs: per-path transfer, acoustic, input impedance, power per element
+  and driver; summed response, system impedance, group delay.
+  G7 analytic tests pass: BW1–4 and LR2/LR4, LP and HP into 8 Ω, within 0.01 dB / 0.01°.
+  LR4 and LR2 (inverted) sums are flat, 1st-order input impedance is constant, power is
+  conserved. Two deliberate code breakages were caught by the tests.
 - Phase 2: `atticus-dsp`. Log sweep (−30 dBFS default, analytic `value_at`), deconvolution by
   regularised spectral inversion (ADR 002), sub-sample peak finder, windows and gating,
   IR → FreqResponse, log grid and interpolation, power/complex fractional-octave smoothing,
@@ -39,7 +46,8 @@ simulator). Phase 0's "CI green" is still unverified: no GitHub remote yet.
 
 ## Next
 - Push to a GitHub remote and confirm CI is green (Phase 0 exit criterion), then merge `phase-0`.
-- Phase 7: crossover simulator (nodal solver, analytic Butterworth/LR tests, FRD/ZMA driver models).
+- Phase 8, simulator side first: optimiser (Nelder–Mead), part snapping (E12/E24, coils with
+  DCR), BOM export. Then the crossover UI. Phases 3–5 wait for hardware.
 
 ## Open questions for the human
 **Ask when the new drivers arrive:**
@@ -62,6 +70,10 @@ simulator). Phase 0's "CI green" is still unverified: no GitHub remote yet.
   rejects that with a clear error. Supporting it is easy, but only if the format is unambiguous (`;` separator).
 - UMIK-1 cal: only 2-column files are accepted; the header parser is based on the known
   `"Sens Factor =…dB, AGain =…dB, SERNO: …"` layout. Check against the real file.
+
+- G7 VituixCAD golden test (±0.2 dB / ±3°): needs a VituixCAD export of one network with given
+  FRD/ZMA (e.g. our `testdata/synthetic/woofer-model-w200s.zma` + a flat FRD, BW2 LP 8 Ω at
+  1 kHz). Can you produce one on a Windows machine? Until then G7 stands on the analytic tests.
 
 **When the hardware arrives:**
 - UMIK-1 serial number + 0°/90° cal files → `testdata/umik1/`.
