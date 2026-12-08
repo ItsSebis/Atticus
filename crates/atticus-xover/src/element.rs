@@ -1,12 +1,14 @@
 //! Crossover components. Values are SI; the UI shows µF / mH / Ω.
 
 use num_complex::Complex64;
+use serde::{Deserialize, Serialize};
 
 use crate::error::XoverError;
 
 /// One component (or standard component group) in a driver path, listed from the amplifier
 /// towards the driver.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Element {
     SeriesR {
         r_ohm: f64,

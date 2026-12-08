@@ -7,6 +7,8 @@ pub enum XoverError {
     Invalid(String),
     #[error("{0} has no phase column; phase is needed for summation")]
     MissingPhase(&'static str),
+    #[error("file: {0}")]
+    File(String),
     #[error(transparent)]
     Dsp(#[from] atticus_dsp::DspError),
 }
