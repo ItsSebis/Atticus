@@ -1,9 +1,15 @@
 # STATUS
 
-**Phase:** Phase 8 in progress: crossover screen working (branch `phase-8-ui`, stacked on
-`phase-8` → `phase-7` → `phase-2` → `phase-1` → `phase-0`). Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. 
+**Phase:** Phase 8 done as far as possible without real drivers (branch `phase-8-finish`, stacked on
+`phase-8-ui` → `phase-8` → `phase-7` → `phase-2` → `phase-1` → `phase-0`). Next: hardware-free maths of
+Phases 4 and 6. Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. 
 
 ## Last done (2026-12-08)
+- Snapping with re-optimisation (`snap_and_reoptimise`): snaps one part at a time and
+  re-tunes the rest. Dayton 3-way test: plain snap 4.06 dB → 3.22 dB. Default on in the UI.
+- Designs: Open/Save (`designs/*.json`, driver paths relative to the design file);
+  schematic export as SVG (series parts on the top wire, shunt parts down, coils with DCR,
+  designators matching the parts list). PNG/PDF: print the SVG from a browser.
 - Crossover screen (UI.md §5 ④): target panel, textbook start values, Optimise in a background
   thread with progress and Stop, snapping to soundimports.eu series with a dashed before
   overlay, parts-list export, SPL/phase/group-delay plot (1/6 oct display smoothing) over the
@@ -63,8 +69,10 @@
 - Tweeter sweep-start limit raised from 1.5 kHz to 2 kHz (ND25FA-4 Fs = 1,350 Hz). Changed in CLAUDE.md and PLAN.md.
 
 ## Next
-- Phase 8 rest: re-optimise free parts after a snap (wins back most of the snapping loss),
-  save/load `designs/*.json` in a project folder, schematic export (SVG). Then G8 is done. Then the hardware-free maths of Phase 4
+- Phase 8 exit also needs "a first full S-92 crossover design in the project": that waits
+  for measured drivers.
+- Phase 4 maths without hardware: T/S fitting on synthetic impedance (±1 %, with noise ±3 %).
+- Phase 6 maths: baffle-step model, near-field scaling and merge. Then the hardware-free maths of Phase 4
   (T/S fitting on synthetic impedance) and Phase 6 (baffle step, near-field merge).
 
 ## Open questions for the human

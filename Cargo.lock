@@ -427,6 +427,7 @@ dependencies = [
  "eframe",
  "egui_plot",
  "rfd",
+ "tempfile",
 ]
 
 [[package]]
