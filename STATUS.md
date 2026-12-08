@@ -1,10 +1,18 @@
 # STATUS
 
 **Phase:** Phase 8 done as far as possible without real drivers (branch `phase-8-finish`, stacked on
-`phase-8-ui` → `phase-8` → `phase-7` → `phase-2` → `phase-1` → `phase-0`). Phase 4 maths done (branch
-`phase-4-math`); next: Phase 6 maths. Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. 
+`phase-8-ui` → `phase-8` → `phase-7` → `phase-2` → `phase-1` → `phase-0`). Phases 4 and 6 maths done (branch
+`phase-4-math`). Everything that can be done without hardware is done; next needs the drivers,
+the UMIK-1 or the DATS. Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. 
 
 ## Last done (2026-12-08)
+- Phase 6 maths (`atticus-measure::merge`): baffle step as a first-order min-phase shelf
+  (f3 = 115/W; approximate, no diffraction ripple or chamfer), Keele near-field scaling
+  (a/2r), near/far merge with automatic level match, raised-cosine crossfade, and phase =
+  min phase + far-field excess delay below the merge. Synthetic woofer reconstructed within
+  0.3 dB / 5° from 20 Hz to 5 kHz, delay within 5 µs, no step at the merge.
+- `min_phase` now continues roll-offs beyond the data instead of holding them flat
+  (20 Hz phase error of a 40 Hz high-pass: 38° → 2.5°).
 - Phase 4 maths (`atticus-measure`): T/S fit of complex impedance (Re, Le or Le + L2‖R2, Fs,
   Qms, Qes) by classic estimate + Nelder–Mead on the complex log error; added mass, single
   and dual (Mms, Cms, Vas); BL; Zobel suggestion. Synthetic W 200 S curves come back within
@@ -76,7 +84,10 @@
 ## Next
 - Phase 8 exit also needs "a first full S-92 crossover design in the project": that waits
   for measured drivers.
-- Phase 6 maths: baffle-step model, near-field scaling and merge. Then the hardware-free maths of Phase 4
+- G6's "matches the VituixCAD merger within 1 dB" needs a VituixCAD merge of the same inputs
+  (add to the VituixCAD session in `docs/vituixcad-golden.md` once real near/far data exists).
+- Not yet done in Phase 6: port near-field summation (needs a real port measurement to
+  validate the sign/area convention; S-92 has a rear port). Then the hardware-free maths of Phase 4
   (T/S fitting on synthetic impedance) and Phase 6 (baffle step, near-field merge).
 
 ## Open questions for the human
