@@ -1,8 +1,16 @@
 # STATUS
 
-**Phase:** pre-Phase 0. Docs are being completed; no code yet.
+**Phase:** Phase 0 done locally (branch `phase-0`). CI not verified yet: the repo has no GitHub remote.
 
 ## Last done (2026-12-08)
+- Phase 0: Cargo workspace (edition 2024) with six crates, CI workflow (macos-latest: fmt, clippy,
+  test), `rust-toolchain.toml`, README. `atticus-app` opens an eframe 0.38 window with the five
+  step tabs (⌘1–⌘5), step panel, plot placeholder and status bar (−30 dBFS). Workflow `Step`
+  tests pass.
+- Workspace clippy lints deny `unwrap`/`expect` outside tests (clippy.toml allows them in tests).
+- Internal crate dependencies are not declared yet (cargo warns about unused ones). Add them
+  when a phase first uses them, following PLAN.md §1.
+- Note: local Rust is Homebrew (no rustup), so `rust-toolchain.toml` only affects CI and rustup users.
 - Filled in SPEAKER.md: cabinet, port, driver layout, datasheet T/S for the woofer and tweeter
   (PDFs in `docs/datasheets/`), midrange facts, measurement room, design constraints.
 - UI.md completed: REW pain points → requirements, layout, per-screen, plot and explanation defaults.
@@ -10,7 +18,8 @@
 - Tweeter sweep-start limit raised from 1.5 kHz to 2 kHz (ND25FA-4 Fs = 1,350 Hz). Changed in CLAUDE.md and PLAN.md.
 
 ## Next
-- Phase 0 (workspace skeleton). UI.md is complete for v1.
+- Push to a GitHub remote and confirm CI is green (Phase 0 exit criterion), then merge `phase-0`.
+- Phase 1: file formats and synthetic test data.
 
 ## Open questions for the human
 **Ask when the new drivers arrive:**

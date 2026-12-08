@@ -1,0 +1,12 @@
+[package]
+name = "atticus-dsp"
+description = "Sweeps, deconvolution, windows, FFT, smoothing, minimum phase, clock drift. Pure math."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

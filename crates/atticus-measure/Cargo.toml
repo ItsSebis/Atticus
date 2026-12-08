@@ -1,0 +1,12 @@
+[package]
+name = "atticus-measure"
+description = "Measurement procedures: acoustic, impedance, T/S fitting, merging."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

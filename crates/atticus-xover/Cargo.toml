@@ -1,0 +1,12 @@
+[package]
+name = "atticus-xover"
+description = "Crossover circuit model, nodal solver, summation, optimiser, part snapping. Pure math."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true
