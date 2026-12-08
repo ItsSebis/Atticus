@@ -39,7 +39,7 @@ measure ch:                [measurement sweep          ]
 
 ## Consequences
 - The amplifier needs **two channels**: one stays on the tweeter (the reference), the other is
-  switched to the driver under test. The Fosi amplifier must be stereo (open question in STATUS).
+  switched to the driver under test. The Fosi amplifier is stereo (owner, 2026-12-08).
 - Each capture is ~2 × (0.5 s + gap) longer than the bare sweep.
 - The reference band starts at 2 kHz, the tweeter safety limit (CLAUDE.md), so the reference
   is safe for the tweeter at the default level.

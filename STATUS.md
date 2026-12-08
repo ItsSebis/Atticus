@@ -1,11 +1,12 @@
 # STATUS
 
-**Phase:** Phase 3 written and tested against a simulated device (branch `phase-3-engine`, on
-`phase-4-math`). Its exit criterion (G1 on real hardware, G5 on a bench) needs the UMIK-1.
+**Phase:** Phase 3 written and tested against a simulated device (merged into `main`). Its exit criterion (G1 on real hardware, G5 on a bench) needs the UMIK-1.
 Hardware-free work left: Impedance and Prepare screens on imported files, Drivers screen
 wired to the engine.
 
 ## Last done (2026-12-08)
+- Owner: the Fosi amplifier is stereo, so the ADR 004 wiring works (tweeter on one channel as
+  the reference, the other channel switched to the driver under test).
 - Phase 3: ADR 004 (acoustic timing reference, two reference sweeps bracketing the
   measurement). `atticus-measure::timing`: capture plan, drift from the reference spacing,
   resampling, t0 = reference arrival found again after correction (that fixed a −0.45 µs/ppm
@@ -132,11 +133,6 @@ Prices and stock change: refresh the file before ordering.
   Tweeter Q values are poorly conditioned (peak only 1.67 × Re; ±10 % with the fitting band).
   DATS's export lists Kr/Xr/Ki/Xi, i.e. probably the Wright inductance model, whose exact
   form I could not verify. The real G4 check is the W 200 S in DATS vs. Atticus.
-
-**Measurement setup (ADR 004):**
-- Is the Fosi amplifier stereo, and can the tweeter stay connected to one channel (with its
-  protection cap) while the other channel is switched between woofer, mid and tweeter? The
-  timing reference needs this.
 
 **When the hardware arrives:**
 - G1: `cargo test -p atticus-audio --test hardware -- --ignored --nocapture` (plays 20 sweeps

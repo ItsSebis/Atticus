@@ -14,7 +14,8 @@ Fill in every `TODO`. Write "unknown" if you really don't know, and add how it c
 - Original cabinet and front are kept; the front should stay visible (no covering grille changes).
 - New damping wool ordered.
 - Use: home-cinema front L/R. Priority is accuracy, not loudness.
-- Measurement amp: Fosi Audio amplifier. Also available: t.amp 1200E, Focusrite Scarlett 2i2.
+- Measurement amp: Fosi Audio amplifier, **stereo** (needed for the timing reference, ADR 004:
+  tweeter on one channel, the driver under test on the other). Also available: t.amp 1200E, Focusrite Scarlett 2i2.
 - Measurement gear: miniDSP UMIK-1 (on its way), Dayton DATS V3 (ordered), MacBook Pro M6.
 - Original front label: "Maximum input power 120 W, frequency response 35 Hz–20 kHz, impedance 8 Ω".
 
