@@ -11,7 +11,8 @@
   `designs/*.json` format (`Design`) and BOM export (CSV + Markdown).
 - soundimports.eu parts catalogue with catalogue snapping; decimal-comma support in FRD/ZMA;
   Dayton ND25FA-4 vendor data in `testdata/vendor/dayton/`; VituixCAD guide for the owner
-  (`docs/vituixcad-golden.md`). CI now runs on every push (github.com/ItsSebis/Atticus).
+  (`docs/vituixcad-golden.md`). CI now runs on every push (github.com/ItsSebis/Atticus); first run green on 2026-12-08, so
+  Phase 0's exit criterion is met.
 - Phase 7: `atticus-xover`. Elements (R, L with DCR, C, series and shunt; L-pad, Zobel,
   series and shunt notch), polarity, acoustic offset (delay, with an mm helper), driver models
   from FRD+ZMA. Each path is solved as an ABCD ladder (ADR 003, not nodal LU: v1 has no
@@ -53,7 +54,6 @@
 - Tweeter sweep-start limit raised from 1.5 kHz to 2 kHz (ND25FA-4 Fs = 1,350 Hz). Changed in CLAUDE.md and PLAN.md.
 
 ## Next
-- Confirm CI is green on GitHub (Phase 0 exit criterion). Remote: github.com/ItsSebis/Atticus.
 - Phase 8 UI: three-column crossover editor (UI.md §5 ④), live plots, Optimise and Snap with
   a before/after overlay, BOM and schematic export. Then the hardware-free maths of Phase 4
   (T/S fitting on synthetic impedance) and Phase 6 (baffle step, near-field merge).
