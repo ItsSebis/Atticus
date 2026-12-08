@@ -18,3 +18,19 @@ cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
+
+## App bundle
+
+```sh
+./scripts/bundle-macos.sh      # → target/bundle/Atticus.app (release build, icon, ad-hoc signed)
+```
+
+The bundle declares microphone use (`NSMicrophoneUsageDescription`), so macOS asks once for
+permission to record the UMIK-1. It is signed ad-hoc, not notarised: on first launch use
+right-click → Open.
+
+## Developer flags
+
+`--step N` (1–5) · `--demo-capture` (simulated, no sound) · `--zma role:file` · `--near file` ·
+`--far file` · `--measured file` · `--design file.json` · `--explain key`
+

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Atticus app icon: a loudspeaker cone under an attic roof. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3140"/>
+      <stop offset="1" stop-color="#151821"/>
+    </linearGradient>
+    <radialGradient id="cone" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5a8fe0"/>
+      <stop offset="1" stop-color="#2c4f8f"/>
+    </radialGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#bg)"/>
+  <!-- roof -->
+  <path d="M190 430 L512 170 L834 430" fill="none" stroke="#e68c28" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- speaker: surround, cone, dust cap -->
+  <circle cx="512" cy="610" r="250" fill="#0d0f15" stroke="#9aa3b5" stroke-width="18"/>
+  <circle cx="512" cy="610" r="205" fill="url(#cone)"/>
+  <circle cx="512" cy="610" r="150" fill="none" stroke="#7fa6e8" stroke-width="6" opacity="0.6"/>
+  <circle cx="512" cy="610" r="72" fill="#1c2233" stroke="#50aa5a" stroke-width="10"/>
+</svg>

@@ -2,10 +2,12 @@
 
 **Phase:** in `main`: Phases 0–2, 6 (maths), 7, 8; Phases 3–5 written and tested against
 simulated data and imported files; screens for all five steps. Still possible without hardware: parts of Phase 9
-(first-run checklist, app bundle, docs/measuring.md). Needs hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1
+(first-run checklist, docs/measuring.md, docs/dats-v3.md). Needs hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1
 calibration (G3), real driver measurements and the S-92 design.
 
 ## Last done (2026-12-08)
+- App bundle: `scripts/bundle-macos.sh` → `target/bundle/Atticus.app` (release build, icon from
+  `assets/icon.svg`, Info.plist with the microphone usage text, ad-hoc signature, verified).
 - In-app explanations (UI.md §7): 14 short topics (gating, timing reference, drift, near-field,
   merge, baffle step, minimum phase, T/S, added mass, Zobel, LR4, acoustic offset, snapping,
   smoothing) behind "?" buttons on every screen, shown in a right side panel. A test checks every
