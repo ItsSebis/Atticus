@@ -7,6 +7,12 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+cpal.workspace = true
+rtrb.workspace = true
+thiserror.workspace = true
+atticus-dsp.workspace = true
+
+[dev-dependencies]
 
 [lints]
 workspace = true

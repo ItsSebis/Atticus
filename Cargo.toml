@@ -13,9 +13,13 @@ publish = false
 atticus-io = { path = "crates/atticus-io" }
 atticus-dsp = { path = "crates/atticus-dsp" }
 atticus-xover = { path = "crates/atticus-xover" }
+atticus-measure = { path = "crates/atticus-measure" }
+atticus-audio = { path = "crates/atticus-audio" }
 eframe = "0.38"
 egui_plot = "0.39"
 rfd = "0.18"
+cpal = "0.18"
+rtrb = "0.4"
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 toml = "1"
