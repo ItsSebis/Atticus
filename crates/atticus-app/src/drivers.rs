@@ -88,6 +88,31 @@ impl DriverCapture {
     }
 }
 
+/// Correct a response for the microphone: subtract the calibration curve (dB, interpolated
+/// linearly in log f, held flat beyond the file's range). Magnitude only; the phase is left
+/// alone (the file has none).
+///
+/// Convention as REW applies miniDSP files: the file lists the mic's own deviation, so it is
+/// subtracted. **To verify** against REW on the same capture once the UMIK-1 arrives (G3).
+pub fn apply_calibration(r: &mut FreqResponse, cal: &atticus_io::UmikCalibration) {
+    let (f, c) = (cal.freq_hz(), cal.correction_db());
+    if f.is_empty() {
+        return;
+    }
+    for (x, v) in r.freqs.iter().zip(r.values.iter_mut()) {
+        let db = if *x <= f[0] {
+            c[0]
+        } else if *x >= f[f.len() - 1] {
+            c[c.len() - 1]
+        } else {
+            let i = f.partition_point(|&q| q <= *x) - 1;
+            let t = (x / f[i]).ln() / (f[i + 1] / f[i]).ln();
+            c[i] + t * (c[i + 1] - c[i])
+        };
+        *v *= 10f64.powf(-db / 20.0);
+    }
+}
+
 /// The whole Drivers step.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DriversState {
@@ -105,6 +130,8 @@ pub struct DriversState {
     pub protection_cap_uf: Option<f64>,
     /// The tweeter's measured impedance (from the Impedance step), for the capacitor correction.
     pub tweeter_impedance: Option<FreqResponse>,
+    /// UMIK-1 calibration (0° file for on-axis measurements), applied to every response.
+    pub calibration: Option<atticus_io::UmikCalibration>,
 }
 
 /// Tweeter Re from its datasheet (SPEAKER.md §4), used when no impedance was measured.
@@ -122,6 +149,7 @@ impl Default for DriversState {
             ranges_hz: ROLES.map(default_range_hz),
             protection_cap_uf: None,
             tweeter_impedance: None,
+            calibration: None,
         }
     }
 }
@@ -170,7 +198,10 @@ impl DriversState {
     /// The response used everywhere downstream: gated, and for the tweeter with the protection
     /// capacitor's effect taken out (if its value was entered).
     pub fn response(&self, c: &DriverCapture) -> Result<FreqResponse, MeasureError> {
-        let r = c.gated_response(&self.gate)?;
+        let mut r = c.gated_response(&self.gate)?;
+        if let Some(cal) = &self.calibration {
+            apply_calibration(&mut r, cal);
+        }
         match (c.role, self.protection_cap_uf) {
             (DriverRole::Tweeter, Some(uf)) if uf > 0.0 => atticus_measure::remove_series_cap(
                 &r,
@@ -350,6 +381,24 @@ mod tests {
         }
         // Woofer untouched.
         assert_eq!(s.response(&wf).unwrap(), raw_wf);
+    }
+
+    #[test]
+    fn calibration_is_subtracted_and_interpolated_in_log_f() {
+        let cal = atticus_io::UmikCalibration::parse(
+            "\"Sens Factor =-1.378dB, AGain =18dB, SERNO: 7000000\"\n100 0\n1000 2\n10000 -1\n",
+        )
+        .unwrap();
+        let mut r = FreqResponse {
+            freqs: vec![50.0, 100.0, 316.227_766, 1000.0, 20_000.0],
+            values: vec![atticus_dsp::Complex64::new(1.0, 0.0); 5],
+        };
+        apply_calibration(&mut r, &cal);
+        let db = r.magnitude_db();
+        // Held at the ends, exact at the points, halfway (1 dB) at the log-midpoint 316 Hz.
+        for (got, want) in db.iter().zip([0.0, 0.0, -1.0, -2.0, 1.0]) {
+            assert!((got - want).abs() < 1e-9, "{got} vs {want}");
+        }
     }
 
     #[test]

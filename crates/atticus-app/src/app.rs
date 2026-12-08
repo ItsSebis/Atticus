@@ -28,6 +28,7 @@ pub struct AtticusApp {
     /// Name from project.toml; empty = the default.
     project_name: String,
     project_message: Option<String>,
+    ticks: crate::onboarding::Ticks,
 }
 
 const PROJECT_NAME: &str = "S-92";
@@ -271,6 +272,55 @@ impl eframe::App for AtticusApp {
             .resizable(true)
             .default_size(280.0)
             .show(ui, |ui| {
+                if matches!(self.step, Step::Impedance | Step::Drivers) {
+                    let items = crate::onboarding::items(
+                        self.drivers.has_device(atticus_audio::DeviceKind::Umik1),
+                        self.drivers.has_device(atticus_audio::DeviceKind::Dats),
+                        self.drivers.state.calibration.is_some(),
+                        self.ticks,
+                    );
+                    let ready = crate::onboarding::ready(&items);
+                    egui::CollapsingHeader::new(if ready {
+                        "Before you start ✓"
+                    } else {
+                        "Before you start"
+                    })
+                    .default_open(!ready)
+                    .show(ui, |ui| {
+                        for it in &items {
+                            ui.horizontal_wrapped(|ui| {
+                                use crate::onboarding::Status;
+                                let tick = match it.label {
+                                    l if l.starts_with("Protection") => {
+                                        Some(&mut self.ticks.protection_cap)
+                                    }
+                                    l if l.starts_with("Amplifier") => {
+                                        Some(&mut self.ticks.volume_low)
+                                    }
+                                    l if l.starts_with("Left channel") => {
+                                        Some(&mut self.ticks.wiring)
+                                    }
+                                    _ => None,
+                                };
+                                match (tick, it.status) {
+                                    (Some(t), _) => {
+                                        ui.checkbox(t, it.label).on_hover_text(it.hint);
+                                    }
+                                    (None, Status::Done) => {
+                                        ui.label(format!("✓ {}", it.label)).on_hover_text(it.hint);
+                                    }
+                                    (None, Status::Todo) => {
+                                        ui.label(format!("○ {}", it.label)).on_hover_text(it.hint);
+                                    }
+                                    (None, Status::NotYet) => {
+                                        ui.weak(format!("– {}", it.label)).on_hover_text(it.hint);
+                                    }
+                                }
+                            });
+                        }
+                    });
+                    ui.separator();
+                }
                 ui.heading(format!("{} {}", self.step.number(), self.step.title()));
                 ui.label(self.step.summary());
                 ui.add_space(8.0);

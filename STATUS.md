@@ -1,11 +1,18 @@
 # STATUS
 
-**Phase:** in `main`: Phases 0–2, 6 (maths), 7, 8; Phases 3–5 written and tested against
-simulated data and imported files; screens for all five steps. Still possible without hardware: parts of Phase 9
-(first-run checklist). Needs hardware: G1/G5 on the UMIK-1, the DATS V3 procedure (Phase 4), UMIK-1
-calibration (G3), real driver measurements and the S-92 design.
+**Phase:** all hardware-free work in PLAN.md is in `main`. Remaining work needs the hardware:
+G1/G5 on the UMIK-1, the DATS V3 discovery (docs/dats-v3.md) and impedance measurement, G3
+(calibration vs REW), real driver measurements, the S-92 crossover design, verification, and
+the v1.0.0 tag (GOAL.md §5).
 
 ## Last done (2026-12-08)
+- UMIK-1 calibration: "Calibration file…" in the Drivers step; the curve is subtracted (log-f
+  interpolation, held beyond the file) from every response. Absolute SPL from the sensitivity
+  factor is not done yet.
+- First-run checklist ("Before you start", steps 1 and 2): UMIK-1, calibration file, DATS
+  (detected automatically), DATS calibration (not possible yet), and ticks for the protection
+  cap, low amp volume and wiring. Collapses once everything is done. Not seen on screen yet:
+  the display was locked when I tried to screenshot it.
 - Project folder (G10): Open… / Save (⌘S) / Save as… in the top bar, `--project dir` at startup.
   Saves captured IRs as WAV with their timing data (new optional `capture` table per measurement
   in project.toml, still format 1), gated FRDs, impedance ZMAs (filed under the left cabinet:
@@ -164,7 +171,8 @@ calibration (G3), real driver measurements and the S-92 design.
 - A real REW FRD/ZMA export (any measurement) → `testdata/fixtures/`. The current ones are hand-made.
 - G10 "VituixCAD opens exported files without warnings" needs VituixCAD (Windows). Can you test
   an exported file there once, or should we accept this criterion as checked by format only?
-- UMIK-1 cal: only 2-column files are accepted; the header parser is based on the known
+- UMIK-1 cal: Atticus **subtracts** the file's values (as REW does, to my knowledge). Check against
+  REW on the same capture (G3). Only 2-column files are accepted; the header parser is based on the known
   `"Sens Factor =…dB, AGain =…dB, SERNO: …"` layout. Check against the real file.
 
 - G7 VituixCAD golden test (±0.2 dB / ±3°): the owner will do it on Windows (first time using

@@ -9,6 +9,7 @@ mod drivers_ui;
 mod explain;
 mod impedance;
 mod impedance_ui;
+mod onboarding;
 mod prepare;
 mod prepare_ui;
 mod project;

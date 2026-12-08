@@ -114,6 +114,11 @@ impl DriversUi {
             .map_or_else(|| "(unplugged)".into(), |d| d.name.clone())
     }
 
+    /// Whether the UMIK-1 / DATS are plugged in (for the checklist).
+    pub fn has_device(&self, kind: DeviceKind) -> bool {
+        self.devices.iter().any(|d| d.kind == kind)
+    }
+
     /// Chosen output and input device ids (either may be the simulation).
     pub fn devices(&self) -> (String, String) {
         (self.output.clone(), self.input.clone())
@@ -266,6 +271,36 @@ impl DriversUi {
             crate::explain::help(ui, "timing");
         });
 
+        ui.horizontal(|ui| {
+            if ui
+                .button("Calibration file…")
+                .on_hover_text(
+                    "The UMIK-1's 0° calibration file from miniDSP (for your mic's serial number).",
+                )
+                .clicked()
+                && let Some(p) = rfd::FileDialog::new()
+                    .add_filter("UMIK-1 calibration", &["txt"])
+                    .pick_file()
+            {
+                match atticus_io::UmikCalibration::read(&p) {
+                    Ok(c) => {
+                        self.message = Some(format!(
+                            "Calibration loaded (serial {}, sensitivity {:.2} dB).",
+                            c.serial().unwrap_or("?"),
+                            c.sens_factor_db()
+                        ));
+                        self.state.calibration = Some(c);
+                    }
+                    Err(e) => {
+                        self.message = Some(format!("Could not read the calibration file: {e}"))
+                    }
+                }
+            }
+            match self.state.calibration.as_ref().and_then(|c| c.serial()) {
+                Some(s) => ui.label(format!("UMIK-1 {s}")),
+                None => ui.weak("no calibration"),
+            };
+        });
         ui.horizontal(|ui| {
             let mut on = self.state.protection_cap_uf.is_some();
             ui.checkbox(&mut on, "Tweeter protection cap")
