@@ -2,8 +2,9 @@
 
 **Phase:** Phase 8 done as far as possible without real drivers (branch `phase-8-finish`, stacked on
 `phase-8-ui` → `phase-8` → `phase-7` → `phase-2` → `phase-1` → `phase-0`). Phases 4 and 6 maths done (branch
-`phase-4-math`). Everything that can be done without hardware is done; next needs the drivers,
-the UMIK-1 or the DATS. Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. 
+`phase-4-math`). Still possible without hardware: the Phase 3 audio engine against a mock
+device (ADR for the acoustic timing reference first) and the Impedance/Prepare screens on
+imported files. The final checks of Phases 3–5 need the UMIK-1, the DATS and the drivers. Phase 7 lacks only the VituixCAD comparison. Working human-on-the-loop in PLAN.md's recommended order. 
 
 ## Last done (2026-12-08)
 - Phase 6 maths (`atticus-measure::merge`): baffle step as a first-order min-phase shelf
