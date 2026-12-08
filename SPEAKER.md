@@ -89,6 +89,10 @@ Photo of the front: `docs/img/s92-front.jpg` (original: `s92-front.HEIC`). Left 
 - Recommended min. crossover frequency: not stated. Range given as 2.5–20 kHz; "flat above 3 kHz".
   Rule of thumb ≥ 2 × Fs ≈ 2.7 kHz with a steep (LR4) slope.
 - Has ferrofluid? Yes (ferrofluid cooling).
+- Dayton's own measured data package (`testdata/vendor/dayton/`, 2015; FRD at 0/15/30/45°
+  from 500 Hz, 2.83 V / 1 m, near-field below 450 Hz, 1/24 oct; ZMA at 0.28 V free air):
+  mean SPL 2–20 kHz 90.4 dB; impedance peak **4.96 Ω at 1,490 Hz** (datasheet Fs 1,350 Hz);
+  Re ≈ 2.8–3.0 Ω (datasheet 3.2 Ω). Our own DATS measurement will decide.
 - Mechanics: round faceplate Ø 66 mm, cutout Ø 45 mm, 4 × Ø 4.2 mm holes on Ø 56 mm circle,
   total depth 35.9 mm.
 - Mounting: fits original cutout / adapter plate needed? TODO. The original square tweeter

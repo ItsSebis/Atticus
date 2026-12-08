@@ -150,3 +150,34 @@ fn every_frd_and_zma_in_testdata_round_trips_losslessly() {
     }
     assert!(count >= 8, "only {count} files found");
 }
+
+#[test]
+fn dayton_nd25fa4_vendor_data_parses_and_matches_its_datasheet() {
+    // Real manufacturer files (testdata/vendor/dayton/README), measured at 2.83 V / 1 m.
+    for angle in [0, 15, 30, 45] {
+        let frd = Frd::read(&path(&format!("vendor/dayton/FRD/ND25FA-4@{angle}.frd"))).unwrap();
+        assert!(frd.phase_deg().is_some(), "{angle}° has phase");
+        assert_eq!(frd.freq_hz()[0], 500.0);
+    }
+    let on_axis = Frd::read(&path("vendor/dayton/FRD/ND25FA-4@0.frd")).unwrap();
+    let band: Vec<f64> = on_axis
+        .freq_hz()
+        .iter()
+        .zip(on_axis.spl_db())
+        .filter(|(f, _)| (2000.0..=20_000.0).contains(*f))
+        .map(|(_, s)| *s)
+        .collect();
+    let mean = band.iter().sum::<f64>() / band.len() as f64;
+    // Datasheet: 90 dB at 2.83 V / 1 m.
+    assert!((89.0..92.0).contains(&mean), "mean SPL {mean}");
+
+    let zma = Zma::read(&path("vendor/dayton/ZMA/ND25FA-4.zma")).unwrap();
+    let (i, _) = zma
+        .impedance_ohm()
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.total_cmp(b.1))
+        .unwrap();
+    // Datasheet Fs is 1,350 Hz; this sample peaks at 1,490 Hz. Allow the usual spread.
+    assert!((1200.0..1700.0).contains(&zma.freq_hz()[i]));
+}
