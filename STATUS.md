@@ -1,9 +1,16 @@
 # STATUS
 
 **Phase:** Phase 3 written and tested against a simulated device (merged into `main`). Its exit criterion (G1 on real hardware, G5 on a bench) needs the UMIK-1.
-Hardware-free work left: Impedance and Prepare screens on imported files.
+Hardware-free work left: the Prepare screen (near/far merge) on imported files.
 
 ## Last done (2026-12-08)
+- Impedance screen (UI.md §5 ①): Woofer/Mid/Tweeter selector, Import ZMA (Measure impedance
+  is shown but disabled until the DATS procedure exists), Le or Le + L2‖R2 model, |Z| and
+  phase with the fitted model dashed, T/S table with datasheet (SPEAKER.md) vs measured and
+  differences over 10 % highlighted, added mass → Mms/Vas/BL, Zobel suggestion.
+  `--zma role:file` loads a ZMA at startup. With Dayton's real tweeter curve the table shows
+  this sample differs from Dayton's datasheet (Fs +10 %, Qms −46 %) while agreeing with
+  DATS's own analysis of the same curve.
 - Drivers screen (UI.md §5 ②): device pickers (UMIK-1 preselected when plugged in, plus a
   "Simulation (no sound)" device), wiring note, Left/Right cabinet, sweep length at −30 dBFS,
   per-role range with the tweeter 2 kHz guard and protection-cap reminder, persistent "don't

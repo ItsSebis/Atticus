@@ -6,6 +6,8 @@ mod crossover;
 mod crossover_ui;
 mod drivers;
 mod drivers_ui;
+mod impedance;
+mod impedance_ui;
 mod workflow;
 
 /// `--step N` (1–5) opens that workflow step directly.
@@ -36,6 +38,16 @@ fn main() -> eframe::Result {
                 app.with_demo_capture()
             } else {
                 app
+            };
+            // `--zma <woofer|midrange|tweeter>:<file>`: load an impedance file at startup.
+            let args: Vec<String> = std::env::args().collect();
+            let app = match args
+                .windows(2)
+                .find(|w| w[0] == "--zma")
+                .and_then(|w| w[1].split_once(':'))
+            {
+                Some((role, file)) => app.with_zma(role, file),
+                None => app,
             };
             Ok(Box::new(app))
         }),

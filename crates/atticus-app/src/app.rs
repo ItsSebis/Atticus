@@ -5,6 +5,7 @@ use eframe::egui;
 
 use crate::crossover_ui::CrossoverUi;
 use crate::drivers_ui::{DriversEvent, DriversUi};
+use crate::impedance_ui::ImpedanceUi;
 use crate::workflow::Step;
 
 /// Default output level (CLAUDE.md safety rule: never raise the default).
@@ -15,6 +16,7 @@ pub struct AtticusApp {
     step: Step,
     crossover: CrossoverUi,
     drivers: DriversUi,
+    impedance: ImpedanceUi,
 }
 
 impl AtticusApp {
@@ -23,6 +25,18 @@ impl AtticusApp {
             step,
             ..Self::default()
         }
+    }
+
+    /// Load an impedance file for a driver role at startup (`--zma role:file`).
+    pub fn with_zma(mut self, role: &str, file: &str) -> Self {
+        let idx = match role {
+            "woofer" => 0,
+            "midrange" | "mid" => 1,
+            _ => 2,
+        };
+        self.impedance.state.selected = idx;
+        self.impedance.load(std::path::PathBuf::from(file));
+        self
     }
 
     /// Developer demo: one simulated capture (no sound, no hardware).
@@ -91,6 +105,8 @@ impl eframe::App for AtticusApp {
                     egui::ScrollArea::vertical().show(ui, |ui| self.crossover.step_panel(ui));
                 } else if self.step == Step::Drivers {
                     egui::ScrollArea::vertical().show(ui, |ui| self.drivers.step_panel(ui));
+                } else if self.step == Step::Impedance {
+                    egui::ScrollArea::vertical().show(ui, |ui| self.impedance.step_panel(ui));
                 } else {
                     ui.weak("Not implemented yet.");
                 }
@@ -98,6 +114,8 @@ impl eframe::App for AtticusApp {
 
         if self.step == Step::Crossover {
             egui::CentralPanel::default().show(ui, |ui| self.crossover.main_area(ui));
+        } else if self.step == Step::Impedance {
+            egui::CentralPanel::default().show(ui, |ui| self.impedance.main_area(ui));
         } else if self.step == Step::Drivers {
             let mut event = None;
             egui::CentralPanel::default().show(ui, |ui| event = self.drivers.main_area(ui));
