@@ -191,7 +191,7 @@ mod tests {
 
     #[test]
     fn series_notch_is_resistive_at_resonance() {
-        let (l, c) = (1e-3, 10e-6);
+        let (l, c): (f64, f64) = (1e-3, 10e-6);
         let w0 = 1.0 / (l * c).sqrt();
         let e = Element::SeriesNotch {
             r_ohm: 5.0,
