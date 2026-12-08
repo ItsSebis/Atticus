@@ -3,7 +3,13 @@
 //!
 //! The math parts are pure and testable without hardware.
 
+mod merge;
 mod ts;
+
+pub use merge::{
+    MergeSettings, Merged, baffle_step, baffle_step_f3_hz, merge_near_far,
+    nearfield_to_farfield_db, piston_radius_m,
+};
 
 pub use ts::{
     AddedMass, InductanceModel, MeasureError, TsFit, TsParams, added_mass_dual, added_mass_single,
